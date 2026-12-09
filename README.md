@@ -20,7 +20,7 @@ Live launch data comes from Launch Library 2 and news from Spaceflight News API.
 
 - `app/` — Android app source (single-activity WebView app, no AndroidX)
   - `app/assets/index.html` — the entire UI
-  - `app/assets/catalog.js` — offline GCAT catalog snapshot
+  - `app/assets/catalog-1.js … catalog-9.js` — offline GCAT catalog snapshot (split for upload)
   - `app/assets/snapshot.js` — offline launch/news snapshot
   - `app/src/` — Java sources
 - `build.sh` — manual build script (aapt2 → javac → d8 → zipalign → apksigner)

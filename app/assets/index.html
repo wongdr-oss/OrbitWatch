@@ -650,9 +650,15 @@ function loadCatalog(cb){
  if(catalog){if(cb)cb();return;}
  if(catalogLoading)return;
  catalogLoading=true;
- const sc=document.createElement('script');
- sc.src='catalog.js';
- sc.onload=()=>{
+ const loadPart=n=>{
+  if(n>9){parseCatalog();return;}
+  const sc=document.createElement('script');
+  sc.src='catalog-'+n+'.js';
+  sc.onload=()=>loadPart(n+1);
+  sc.onerror=()=>{catalogLoading=false;};
+  document.head.appendChild(sc);
+ };
+ const parseCatalog=()=>{
   const lines=(window.OW_CATALOG||'').split('\n');
   catalog=[];
   for(const line of lines){
@@ -668,8 +674,7 @@ function loadCatalog(cb){
   buildCatalogFilters();
   if(cb)cb();
  };
- sc.onerror=()=>{catalogLoading=false;};
- document.head.appendChild(sc);
+ loadPart(1);
 }
 function buildCatalogFilters(){
  if(!catalog)return;
