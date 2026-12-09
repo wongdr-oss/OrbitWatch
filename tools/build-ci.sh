@@ -14,7 +14,7 @@ rm -rf "$OUT" && mkdir -p "$OUT/classes" "$OUT/dex"
   --manifest "$APP/AndroidManifest.xml" \
   -A "$APP/assets" \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 8 --version-name 2.6 \
+  --version-code 17 --version-name 3.8 \
   "$OUT/compiled_res.zip"
 javac -source 17 -target 17 -classpath "$ANDROID_JAR" -d "$OUT/classes" \
   $(find "$APP/src" -name '*.java')
