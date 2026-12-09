@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OrbitWatch</title>
+<style>
+:root{--radius:16px;--dock-radius:24px;--dock-pad:6px;--dock-inner-radius:calc(var(--dock-radius) - var(--dock-pad))}
+html[data-theme="dark"]{
+  --surface:#131314;--surface-1:#1b1c1e;--surface-2:#232527;--surface-3:#2a2c2e;
+  --on-surface:#e3e2e6;--on-surface-var:#c4c7c5;--outline:#444746;
+  --primary:#a8c7fa;--primary-container:#0842a0;--on-primary-container:#d3e3fd;
+  --secondary-container:#004a77;--on-secondary-container:#c2e7ff;
+  --green:#6dd58c;--green-bg:#0f5132;--badge-bg:#f2b8b5;--badge-fg:#601410;
+  --toast-bg:#e3e2e6;--toast-fg:#131314;--shadow:rgba(0,0,0,.45)}
+html[data-theme="light"]{
+  --surface:#f8f9ff;--surface-1:#ffffff;--surface-2:#eef1f8;--surface-3:#e2e7f2;
+  --on-surface:#191c20;--on-surface-var:#44474f;--outline:#c4c6d0;
+  --primary:#0b57d0;--primary-container:#d3e3fd;--on-primary-container:#041e49;
+  --secondary-container:#c2e7ff;--on-secondary-container:#001d35;
+  --green:#146c2e;--green-bg:#c4eed0;--badge-bg:#b3261e;--badge-fg:#ffffff;
+  --toast-bg:#191c20;--toast-fg:#f2f2f2;--shadow:rgba(20,30,60,.22)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--surface);color:var(--on-surface);
+  font-family:Roboto,"Noto Sans SC","PingFang SC",system-ui,sans-serif;font-size:15px;line-height:1.45}
+body{padding:0 16px 118px;max-width:640px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 2px 6px;gap:8px}
+h1{font-size:22px;font-weight:600;margin:0;letter-spacing:.2px}
+.updated{color:var(--on-surface-var);font-size:12px;margin-top:2px}
+.head-btns{display:flex;gap:8px;flex:none}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:none;background:var(--surface-2);
+  color:var(--primary);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.icon-btn:active{transform:scale(.92)}
+.icon-btn.spinning svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+svg.ic{width:22px;height:22px;fill:currentColor;flex:none}
+.panel{display:none;animation:panelIn .28s cubic-bezier(.2,0,0,1)}
+.panel.active{display:block}
+@keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.hero{position:relative;border-radius:20px;overflow:hidden;background:var(--surface-1);margin:10px 0 14px}
+.hero img.bg{width:100%;height:150px;object-fit:cover;display:block;background:var(--surface-3)}
+.hero .body{padding:14px 16px 16px}
+.hero .kicker{display:flex;align-items:center;gap:6px;color:var(--primary);font-size:13px;font-weight:500}
+.hero .kicker .go{margin-left:auto;background:var(--green-bg);color:var(--green);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:500}
+.hero h2{font-size:20px;font-weight:500;margin:8px 0 4px;line-height:1.3}
+.hero .loc{color:var(--on-surface-var);font-size:13px;display:flex;gap:4px}
+.hero .loc svg{width:16px;height:16px;margin-top:2px}
+.countdown{background:var(--secondary-container);color:var(--on-secondary-container);border-radius:var(--radius);padding:12px 16px;margin-top:14px}
+.countdown .num{font-family:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:34px;letter-spacing:1px;font-variant-numeric:tabular-nums;line-height:1.15;display:flex;align-items:center;gap:10px}
+.countdown .num svg{width:26px;height:26px}
+.countdown .when{font-size:13px;opacity:.85;margin-top:2px}
+.follow-btn{margin-top:14px;border:none;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:500;background:var(--primary-container);color:var(--on-primary-container);display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+.follow-btn svg{width:18px;height:18px}
+.follow-btn:active{transform:scale(.96)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.chip{border:1px solid var(--outline);background:none;color:var(--on-surface-var);border-radius:8px;padding:7px 14px;font-size:14px;cursor:pointer}
+.chip.sel{background:var(--secondary-container);border-color:transparent;color:var(--on-secondary-container);font-weight:500}
+.chip:active{transform:scale(.95)}
+.day{font-size:14px;font-weight:500;margin:18px 2px 8px}
+.card{background:var(--surface-1);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.card .row{display:flex;gap:12px}
+.card img.thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;background:var(--surface-3);flex:none}
+.card .main{flex:1;min-width:0}
+.card h3{font-size:16px;font-weight:500;margin:0 0 4px;line-height:1.35}
+.card .meta{color:var(--on-surface-var);font-size:13px}
+.card .time{color:var(--primary);font-size:13px;font-weight:500}
+.bell{width:38px;height:38px;border-radius:50%;border:none;background:none;color:var(--on-surface-var);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.bell.on{color:var(--primary)}
+.bell:active{transform:scale(.9)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.tag{background:var(--primary-container);color:var(--on-primary-container);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:500}
+.tag.plain{background:none;color:var(--on-surface-var);padding:2px 2px;font-weight:400}
+.detail-btn{background:none;border:none;color:var(--primary);font-size:14px;font-weight:500;padding:10px 0 0;cursor:pointer;display:flex;align-items:center;gap:2px}
+.detail-btn svg{width:18px;height:18px;transition:transform .25s}
+.detail-btn.open svg{transform:rotate(180deg)}
+.detail{display:none;color:var(--on-surface-var);font-size:14px;margin-top:10px;border-top:1px solid var(--outline);padding-top:10px}
+.detail.open{display:block}
+.detail .kv{display:flex;gap:8px;margin-bottom:6px}
+.detail .k{flex:none;width:92px;color:var(--on-surface);font-weight:500}
+.detail .desc{white-space:pre-wrap;margin:8px 0}
+.link-row{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.official-link{display:flex;align-items:center;gap:8px;background:var(--surface-2);color:var(--primary);
+  text-decoration:none;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:500;word-break:break-all}
+.official-link svg{width:18px;height:18px;flex:none}
+.official-link:active{transform:scale(.98)}
+.news-card{background:var(--surface-1);border-radius:var(--radius);overflow:hidden;margin-bottom:12px;cursor:pointer}
+.news-card img{width:100%;height:170px;object-fit:cover;display:block;background:var(--surface-3)}
+.news-card .body{padding:14px 16px 16px}
+.news-card h3{font-size:17px;font-weight:500;margin:0 0 6px;line-height:1.4}
+.news-card .src{color:var(--primary);font-size:12px;font-weight:500}
+.news-card .sum{color:var(--on-surface-var);font-size:14px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.empty{color:var(--on-surface-var);text-align:center;padding:48px 20px;font-size:14px}
+.watch-count{font-family:"Roboto Mono",ui-monospace,monospace;font-weight:700;font-size:20px;color:var(--primary);font-variant-numeric:tabular-nums;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:112px;transform:translateX(-50%) translateY(16px);opacity:0;background:var(--toast-bg);color:var(--toast-fg);border-radius:10px;padding:10px 16px;font-size:14px;pointer-events:none;transition:all .3s cubic-bezier(.2,0,0,1);max-width:88vw;text-align:center;z-index:60}
+#toast.show{opacity:1;transform:translateX(-50%)}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(520px,calc(100vw - 24px));background:var(--surface-3);border-radius:var(--dock-radius);display:flex;padding:var(--dock-pad);z-index:20;box-shadow:0 6px 24px var(--shadow);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+nav .indicator{position:absolute;top:var(--dock-pad);bottom:var(--dock-pad);left:var(--dock-pad);width:calc((100% - 2*var(--dock-pad))/5);background:var(--secondary-container);border-radius:var(--dock-inner-radius);transition:transform .38s cubic-bezier(.2,0,0,1);transform:translateX(calc(var(--sel,0)*100%));will-change:transform;pointer-events:none}
+nav.dragging .indicator{transition:none}
+nav.dragging button{transition:none}
+nav.dragging button:active{transform:none}
+nav button{position:relative;flex:1;border:none;background:none;color:var(--on-surface-var);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;font-size:12px;cursor:pointer;transition:color .38s cubic-bezier(.2,0,0,1);border-radius:var(--dock-inner-radius);min-width:0}
+nav button span.lbl{white-space:nowrap}
+nav button.sel{color:var(--on-secondary-container);font-weight:500}
+nav button:active{transform:scale(.94)}
+nav .badge{position:absolute;top:2px;right:calc(50% - 22px);background:var(--badge-bg);color:var(--badge-fg);border-radius:999px;min-width:18px;height:18px;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 5px}
+/* overlays: settings + search */
+.overlay{position:fixed;inset:0;background:var(--surface);z-index:50;display:none;overflow-y:auto}
+.overlay.open{display:block;animation:panelIn .25s cubic-bezier(.2,0,0,1)}
+.overlay .inner{max-width:640px;margin:0 auto;padding:18px 16px 60px}
+.overlay .bar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.overlay .bar h2{font-size:20px;font-weight:600;margin:0;flex:1}
+.set-group{background:var(--surface-1);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.set-group h3{margin:0 0 4px;font-size:16px;font-weight:500}
+.set-group p{margin:0 0 12px;color:var(--on-surface-var);font-size:13px}
+.seg{display:flex;background:var(--surface-2);border-radius:999px;padding:4px;gap:4px}
+.seg button{flex:1;border:none;background:none;color:var(--on-surface-var);border-radius:999px;padding:9px 4px;font-size:14px;cursor:pointer;white-space:nowrap}
+.seg button.sel{background:var(--secondary-container);color:var(--on-secondary-container);font-weight:600}
+.searchbar{display:flex;align-items:center;gap:10px;background:var(--surface-2);border-radius:999px;padding:0 8px 0 16px;height:50px;color:var(--on-surface-var);flex:1}
+.searchbar input{flex:1;background:none;border:none;outline:none;color:var(--on-surface);font-size:16px;min-width:0}
+.result-group{font-size:13px;font-weight:600;color:var(--primary);margin:18px 2px 8px}
+.result{background:var(--surface-1);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.result h4{margin:0 0 2px;font-size:15px;font-weight:500;line-height:1.35}
+.result .meta{color:var(--on-surface-var);font-size:13px}
+
+/* calendar */
+.cal-head{display:flex;align-items:center;gap:8px;margin:6px 0 10px}
+.cal-head h3{flex:1;text-align:center;margin:0;font-size:17px;font-weight:600}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:var(--surface-1);border-radius:var(--radius);padding:12px}
+.cal-wd{text-align:center;color:var(--on-surface-var);font-size:12px;font-weight:600;padding:2px 0 6px}
+.cal-day{border:none;background:none;color:var(--on-surface);border-radius:12px;min-height:52px;padding:6px 0 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:14px}
+.cal-day:active{transform:scale(.94)}
+.cal-day.empty{visibility:hidden}
+.cal-day .dnum{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.cal-day.today .dnum{background:var(--primary-container);color:var(--on-primary-container);font-weight:700}
+.cal-day.sel{background:var(--surface-2)}
+.cal-day.sel .dnum{background:var(--secondary-container);color:var(--on-secondary-container);font-weight:700}
+.cal-dots{display:flex;gap:3px;height:6px;align-items:center}
+.cal-dots i{width:6px;height:6px;border-radius:50%;background:var(--primary);display:block}
+.cal-dots em{font-style:normal;font-size:10px;color:var(--primary);font-weight:700}
+/* stats */
+.stat-hero{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:10px 0 14px}
+.stat-box{background:var(--surface-1);border-radius:var(--radius);padding:14px 10px;text-align:center}
+.stat-box .v{font-family:"Roboto Mono",ui-monospace,monospace;font-weight:700;font-size:26px;color:var(--primary);font-variant-numeric:tabular-nums}
+.stat-box .k{color:var(--on-surface-var);font-size:12px;margin-top:2px}
+.stat-card{background:var(--surface-1);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.stat-card h3{margin:0 0 12px;font-size:16px;font-weight:600}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:13px}
+.bar-row .bl{flex:none;width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .bt{flex:1;background:var(--surface-2);border-radius:999px;height:14px;overflow:hidden}
+.bar-row .bf{height:100%;background:var(--primary);border-radius:999px;min-width:4px}
+.bar-row .bv{flex:none;width:34px;text-align:right;font-family:"Roboto Mono",ui-monospace,monospace;font-weight:700;font-variant-numeric:tabular-nums}
+.month-chart{display:flex;align-items:flex-end;gap:4px;height:130px}
+.month-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.month-col .mv{font-size:11px;font-family:"Roboto Mono",ui-monospace,monospace;font-weight:700;color:var(--primary)}
+.month-col .mb{width:100%;max-width:26px;background:var(--primary);border-radius:6px 6px 2px 2px;min-height:3px}
+.month-col .ml{font-size:11px;color:var(--on-surface-var)}
+.stat-note{color:var(--on-surface-var);font-size:12px;margin:4px 2px 14px}
+.wx{margin-top:8px}
+.cat-search{display:flex;align-items:center;gap:10px;background:var(--surface-2);border-radius:999px;padding:0 16px;height:48px;color:var(--on-surface-var);margin:6px 0 10px}
+.cat-search input{flex:1;background:none;border:none;outline:none;color:var(--on-surface);font-size:16px;min-width:0}
+.cat-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.cat-filters select{background:var(--surface-1);color:var(--on-surface);border:1px solid var(--outline);border-radius:12px;padding:10px;font-size:14px;min-width:0;width:100%}
+.cat-note{color:var(--on-surface-var);font-size:12px;margin:4px 2px 12px;line-height:1.6}
+.cat-count{font-size:13px;font-weight:600;color:var(--primary);margin:8px 2px}
+.load-more{display:block;margin:14px auto;border:none;border-radius:999px;padding:11px 26px;font-size:14px;font-weight:600;background:var(--primary-container);color:var(--on-primary-container);cursor:pointer}
+.load-more:active{transform:scale(.96)}
+/* ---------- tablet / large-window dashboard ---------- */
+@media (min-width:700px) and (min-height:480px){
+  body{max-width:920px;padding:0 24px 128px}
+  header{position:sticky;top:0;z-index:15;background:var(--surface);padding:14px 2px 10px}
+  .hero img.bg{height:200px}
+  #launchList,#newsList,#archiveList,#catList,#watchList{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  #launchList .day{grid-column:1/-1;margin:8px 2px 0}
+  #launchList .card,#newsList .news-card,#archiveList .card,#catList .card,#watchList .card{margin-bottom:0}
+  #calendarWrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  #calendarWrap .cal-head,#calendarWrap .cal-grid,#calendarWrap .day,#calendarWrap .empty{grid-column:1/-1}
+  #calendarWrap .card{margin-bottom:0}
+  .cal-day{min-height:64px}
+  .empty{grid-column:1/-1}
+  #statsBody{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .stat-note,.stat-hero{grid-column:1/-1}
+  .stat-hero{gap:14px;margin:0}
+  .stat-box .v{font-size:32px}
+  .stat-card{margin-bottom:0}
+  .cat-filters{grid-template-columns:repeat(3,1fr)}
+  .overlay .inner{max-width:860px;padding:22px 28px 60px}
+  #settingsBody{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .set-group{margin-bottom:0}
+  #searchResults{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}
+  #searchResults .result-group,#searchResults .chips,#searchResults .empty{grid-column:1/-1}
+}
+/* tablet landscape: side dock + two-pane dashboard */
+@media (orientation:landscape) and (min-width:760px) and (min-height:480px){
+  body{max-width:none;margin:0;padding:0 28px 36px calc(128px + env(safe-area-inset-left))}
+  h1{font-size:24px}
+  nav{left:calc(14px + env(safe-area-inset-left));top:50%;bottom:auto;transform:translateY(-50%);
+    width:86px;flex-direction:column;border-radius:var(--dock-radius);padding:var(--dock-pad);
+    max-height:calc(100vh - 32px)}
+  nav .indicator{top:var(--dock-pad);bottom:auto;left:var(--dock-pad);right:var(--dock-pad);width:auto;height:calc((100% - 2*var(--dock-pad))/5);border-radius:var(--dock-inner-radius);
+    transform:translateY(calc(var(--sel,0)*100%))}
+  nav button{flex:none;width:100%;height:74px;padding:10px 0 8px;justify-content:center}
+  nav .badge{top:8px;right:10px}
+  #toast{left:calc(50% + 54px);bottom:30px}
+  #panel-launches.active{display:grid;grid-template-columns:minmax(330px,430px) minmax(0,1fr);
+    column-gap:22px;align-items:start}
+  #hero{grid-row:1/span 5;position:sticky;top:78px}
+  #hero .hero{margin-top:8px}
+  .countdown .num{font-size:40px}
+  #viewChips{margin-top:10px}
+  #launchList{grid-template-columns:1fr}
+  .cat-filters{grid-template-columns:repeat(5,1fr)}
+}
+@media (min-width:1500px) and (min-height:480px){
+  #newsList,#archiveList,#catList,#watchList{grid-template-columns:repeat(3,1fr)}
+}
+@media (orientation:landscape) and (min-width:1500px) and (min-height:480px){
+  #launchList{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>OrbitWatch</h1>
+    <div class="updated" id="updated"></div>
+  </div>
+  <div class="head-btns">
+    <button class="icon-btn" id="searchBtn" aria-label="Search"></button>
+    <button class="icon-btn" id="refreshBtn" aria-label="Refresh"></button>
+    <button class="icon-btn" id="settingsBtn" aria-label="Settings"></button>
+  </div>
+</header>
+
+<section class="panel active" id="panel-launches">
+  <div id="hero"></div>
+  <div class="chips" id="viewChips"></div>
+  <div class="chips" id="regionChips"></div>
+  <div id="calendarWrap" style="display:none"></div>
+  <div id="launchList"></div>
+</section>
+<section class="panel" id="panel-news"><div id="newsList"></div></section>
+<section class="panel" id="panel-archive">
+  <div class="chips" id="archiveModeChips"></div>
+  <div id="archiveFeatured">
+    <div class="chips" id="archiveCountryChips"></div>
+    <div class="chips" id="archiveTypeChips"></div>
+    <div id="archiveList"></div>
+  </div>
+  <div id="archiveCatalog" style="display:none">
+    <div class="cat-search"><span id="catSearchIcon"></span><input id="catSearch" type="search"></div>
+    <div class="cat-filters">
+      <select id="catTypeSel"></select>
+      <select id="catStateSel"></select>
+      <select id="catDecadeSel"></select>
+      <select id="catStatusSel"></select>
+      <select id="catSortSel"></select>
+    </div>
+    <div class="cat-count" id="catCount"></div>
+    <div id="catList"></div>
+    <button class="load-more" id="catMore" style="display:none"></button>
+    <div class="cat-note" id="catNote"></div>
+  </div>
+</section>
+<section class="panel" id="panel-stats"><div id="statsBody"></div></section>
+<section class="panel" id="panel-watch"><div id="watchList"></div></section>
+
+<div class="overlay" id="settingsOverlay"><div class="inner">
+  <div class="bar"><button class="icon-btn" data-close="settingsOverlay" id="settingsBack"></button><h2 id="settingsTitle"></h2></div>
+  <div id="settingsBody"></div>
+</div></div>
+
+<div class="overlay" id="searchOverlay"><div class="inner">
+  <div class="bar"><button class="icon-btn" data-close="searchOverlay" id="searchBack"></button>
+    <div class="searchbar"><span id="searchIcon"></span><input id="globalSearch" type="search"></div>
+  </div>
+  <div id="searchResults"></div>
+</div></div>
+
+<div id="toast"></div>
+<nav id="bottomNav" aria-label="Main"><div class="indicator" id="navIndicator"></div></nav>
+
+<script src="snapshot.js"></script>
+<script src="stats-snapshot.js"></script>
+<script>
+"use strict";
+const ICONS={
+ calendar:'M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z',
+ article:'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z',
+ bell:'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
+ archive:'M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.15.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM6.24 5h11.52l.83 1H5.41l.83-1zM19 19H5v-8h14v8zm-8-3c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z',
+ search:'M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+ refresh:'M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
+ settings:'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+ back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+ place:'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z',
+ schedule:'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
+ rocket:'M9.19 6.36c-2.2 1.98-3.65 5.17-3.94 8.36l-2.13-.5c.29-3.54 2-7.06 4.4-9.3l1.67 1.44zM15.45 3.55c1.43-.34 2.9-.55 4.45-.55 0 1.55-.2 3.02-.55 4.45-1.66 6.94-7.16 12.44-14.1 14.1-1.43.35-2.9.55-4.45.55 0-1.55.2-3.02.55-4.45 1.66-6.94 7.16-12.44 14.1-14.1zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+ stats:'M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z',
+ expand:'M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z',
+ open:'M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z'
+};
+const icon=n=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICONS[n]+'"/></svg>';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- settings ---------- */
+const settings={
+ lang:localStorage.getItem('ow_lang')||'zh',
+ tz:localStorage.getItem('ow_tz')||'Asia/Shanghai',
+ theme:localStorage.getItem('ow_theme')||'system',
+ reminders:localStorage.getItem('ow_reminders')!=='0'
+};
+function saveSettings(){localStorage.setItem('ow_lang',settings.lang);localStorage.setItem('ow_tz',settings.tz);localStorage.setItem('ow_theme',settings.theme);localStorage.setItem('ow_reminders',settings.reminders?'1':'0');}
+const STR={
+ zh:{launches:'发射日历',news:'航天新闻',archive:'航天档案',watch:'我的关注',settings:'设置',search:'搜索',
+  searchPh:'搜发射、新闻、航天器',recent:'最近搜索',noRecent:'输入关键词开始搜索',noResults:'没有找到相关结果',
+  next:'下一次发射',follow:'关注这次发射',followed:'已关注',unfollowed:'已取消关注',detail:'任务详情',
+  all:'全部',china:'中国',usa:'美国',other:'其他地区',today:'今天',tomorrow:'明天',
+  loadingL:'正在加载发射日历…',loadingN:'正在加载航天新闻…',noLaunch:'暂时没有发射数据，点刷新试试',
+  noNews:'暂时没有新闻数据',noWatch:'还没有关注的发射<br>在发射日历里点铃铛就能关注',
+  updated:'更新于 ',snapshot:'离线快照数据 · ',updatedOk:'已更新',rateLimited:'请求太频繁，稍后再试（已显示缓存数据）',updateFail:'更新失败，请检查网络',
+  lang:'语言',langDesc:'界面语言，新闻标题和任务名保留原文',tz:'时间区域',tzDesc:'所有发射时间按所选时区显示',
+  beijing:'北京时间',utc:'UTC',local:'本地时间',theme:'主题',themeDesc:'黑色、白色或跟随系统',
+  dark:'黑色',light:'白色',system:'跟随系统',
+  rocket:'火箭',agency:'机构',pad:'发射场',location:'地点',orbit:'轨道',mtype:'任务类型',status:'状态',
+  window:'发射窗口',probability:'发射概率',official:'官方信息',live:'直播/视频',agencySite:'机构官网',
+  padInfo:'发射场信息',map:'发射场地图',noDetail:'暂无任务详情',dayUnit:'天',
+  minAgo:' 分钟前',hourAgo:' 小时前',dayAgo:' 天前',
+  aCountry:{all:'全部',china:'中国',usa:'美国',russia:'苏联/俄罗斯',europe:'欧洲',japan:'日本',india:'印度',intl:'国际合作'},
+  aType:{all:'全部类型',satellite:'卫星',crewed:'载人',station:'空间站',probe:'探测器',telescope:'望远镜',rover:'巡视器',lander:'着陆器'},
+  launchDate:'发射日期',aStatus:'状态',aCountryK:'国家/地区',aTypeK:'类型',
+  featured:'精选',fullCatalog:'全部目录',catSearchPh:'搜索航天器名称，如 Starlink、天宫、Apollo',
+  catLoading:'正在加载全部目录（离线数据）…',loadMore:'加载更多',
+  catTypes:{P:'航天器/载荷',C:'组件',R:'火箭体',D:'碎片',Z:'其他',all:'全部物体'},
+  catStatuses:{all:'全部状态',orbit:'在轨',decayed:'已再入/坠毁',landed:'已着陆/回收',deep:'深空',other:'其他状态'},
+  catSortNew:'最新优先',catSortOld:'最早优先',allCountries:'全部国家/地区',allDecades:'全部年代',
+  catCount:(n,t)=>'共 '+t.toLocaleString()+' 条，符合条件 '+n.toLocaleString()+' 条',
+  catNote:'数据来源：GCAT 人造空间物体总目录（J. McDowell，planet4589.org/space/gcat），CC BY 许可，离线快照 2026-12-08。包含自 1957 年以来编目的全部载荷、组件、火箭体与碎片；名称为目录原文。',
+  owner:'运营方代码',mass:'质量',orbitK:'轨道',pieceK:'国际编号',satcatK:'NORAD 编号',endDate:'结束日期',altName:'又名',
+  stats:'统计',listView:'列表',calView:'月历',noLaunchDay:'这一天没有发射',
+  reminders:'发射提醒',remindersDesc:'关注的任务在发射前 24 小时和 1 小时通知你',on:'开启',off:'关闭',
+  remindTitle:'发射提醒',remindBody:(n,t)=>n+' 将于 '+t+' 发射',
+  weather:'发射场天气',wxForecast:'发射日预报',wxNow:'当前天气',wxWind:'风速',wxLoading:'天气加载中…',
+  yearTotal:'今年发射',successRate:'成功率',successN:'成功',failureN:'失败',
+  byCountry:'按国家/地区',byRocket:'火箭型号 Top 10',byFamily:'火箭家族',byAgency:'发射机构 Top 10',byMonth:'每月发射',
+  statsNote:'数据来源 Launch Library 2',statsLoading:'正在加载统计数据…',noStats:'暂时没有统计数据',
+  months:['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
+  weekdays:['一','二','三','四','五','六','日'],
+  countries:{USA:'美国',CHN:'中国',NZL:'新西兰',RUS:'俄罗斯',KAZ:'哈萨克斯坦',GUF:'法属圭亚那',IND:'印度',JPN:'日本',NOR:'挪威',KOR:'韩国',IRN:'伊朗',PRK:'朝鲜','???':'未知'}},
+ en:{launches:'Launches',news:'News',archive:'Archive',watch:'Watchlist',settings:'Settings',search:'Search',
+  searchPh:'Search launches, news, spacecraft',recent:'Recent searches',noRecent:'Type to start searching',noResults:'No results found',
+  next:'Next Launch',follow:'Follow this launch',followed:'Following',unfollowed:'Unfollowed',detail:'Mission details',
+  all:'All',china:'China',usa:'USA',other:'Other',today:'Today',tomorrow:'Tomorrow',
+  loadingL:'Loading launches…',loadingN:'Loading news…',noLaunch:'No launch data yet. Tap refresh to retry.',
+  noNews:'No news data yet',noWatch:'No followed launches yet<br>Tap the bell on a launch to follow it',
+  updated:'Updated ',snapshot:'Offline snapshot · ',updatedOk:'Updated',rateLimited:'Too many requests — showing cached data',updateFail:'Update failed. Check your connection.',
+  lang:'Language',langDesc:'Interface language. Headlines and mission names stay original.',tz:'Time zone',tzDesc:'All launch times shown in the selected zone',
+  beijing:'Beijing',utc:'UTC',local:'Local',theme:'Theme',themeDesc:'Dark, light, or follow system',
+  dark:'Dark',light:'Light',system:'System',
+  rocket:'Rocket',agency:'Agency',pad:'Pad',location:'Location',orbit:'Orbit',mtype:'Mission type',status:'Status',
+  window:'Launch window',probability:'Probability',official:'Official info',live:'Live / video',agencySite:'Agency website',
+  padInfo:'Pad info',map:'Pad map',noDetail:'No mission details yet',dayUnit:'d ',
+  minAgo:' min ago',hourAgo:' h ago',dayAgo:' d ago',
+  aCountry:{all:'All',china:'China',usa:'USA',russia:'USSR/Russia',europe:'Europe',japan:'Japan',india:'India',intl:'International'},
+  aType:{all:'All types',satellite:'Satellite',crewed:'Crewed',station:'Station',probe:'Probe',telescope:'Telescope',rover:'Rover',lander:'Lander'},
+  launchDate:'Launch date',aStatus:'Status',aCountryK:'Country/Region',aTypeK:'Type',
+  featured:'Featured',fullCatalog:'Full catalog',catSearchPh:'Search spacecraft, e.g. Starlink, Apollo, Tianhe',
+  catLoading:'Loading full catalog (offline data)…',loadMore:'Load more',
+  catTypes:{P:'Spacecraft / payloads',C:'Components',R:'Rocket bodies',D:'Debris',Z:'Other',all:'All objects'},
+  catStatuses:{all:'All statuses',orbit:'In orbit',decayed:'Re-entered / decayed',landed:'Landed / recovered',deep:'Deep space',other:'Other status'},
+  catSortNew:'Newest first',catSortOld:'Oldest first',allCountries:'All countries/regions',allDecades:'All decades',
+  catCount:(n,t)=>n.toLocaleString()+' of '+t.toLocaleString()+' entries',
+  catNote:'Source: GCAT — General Catalog of Artificial Space Objects (J. McDowell, planet4589.org/space/gcat), CC BY, offline snapshot 2026-12-08. All cataloged payloads, components, rocket bodies and debris since 1957; names as in the catalog.',
+  owner:'Owner code',mass:'Mass',orbitK:'Orbit',pieceK:'Intl. designator',satcatK:'NORAD ID',endDate:'End date',altName:'Also known as',
+  stats:'Stats',listView:'List',calView:'Calendar',noLaunchDay:'No launches this day',
+  reminders:'Launch reminders',remindersDesc:'Notify 24h and 1h before followed launches',on:'On',off:'Off',
+  remindTitle:'Launch reminder',remindBody:(n,t)=>n+' launches at '+t,
+  weather:'Launch-site weather',wxForecast:'Launch-day forecast',wxNow:'Current weather',wxWind:'Wind',wxLoading:'Loading weather…',
+  yearTotal:'Launches this year',successRate:'Success rate',successN:'Success',failureN:'Failures',
+  byCountry:'By country/region',byRocket:'Top 10 rockets',byFamily:'Rocket families',byAgency:'Top 10 agencies',byMonth:'Launches by month',
+  statsNote:'Source: Launch Library 2',statsLoading:'Loading statistics…',noStats:'No statistics yet',
+  months:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+  weekdays:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+  countries:{USA:'USA',CHN:'China',NZL:'New Zealand',RUS:'Russia',KAZ:'Kazakhstan',GUF:'French Guiana',IND:'India',JPN:'Japan',NOR:'Norway',KOR:'South Korea',IRN:'Iran',PRK:'North Korea','???':'Unknown'}}
+};
+const T=()=>STR[settings.lang];
+function applyTheme(){
+ let t=settings.theme;
+ if(t==='system')t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+ document.documentElement.setAttribute('data-theme',t);
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(settings.theme==='system')applyTheme();});
+
+/* ---------- archive data (offline, bilingual) ---------- */
+const ARCHIVE=[
+ {zh:'斯普特尼克1号',en:'Sputnik 1',c:'russia',t:'satellite',date:'1957-10-04',sz:'已再入大气层',se:'Re-entered',dz:'人类第一颗人造地球卫星，开启了太空时代。',de:'The first artificial satellite, opening the Space Age.'},
+ {zh:'东方一号',en:'Vostok 1',c:'russia',t:'crewed',date:'1961-04-12',sz:'任务完成',se:'Completed',dz:'尤里·加加林乘它完成人类首次载人航天飞行。',de:'Carried Yuri Gagarin on the first human spaceflight.'},
+ {zh:'阿波罗11号',en:'Apollo 11',c:'usa',t:'crewed',date:'1969-07-16',sz:'任务完成',se:'Completed',dz:'人类首次登月，阿姆斯特朗与奥尔德林踏上月面。',de:'First crewed Moon landing by Armstrong and Aldrin.'},
+ {zh:'东方红一号',en:'Dong Fang Hong I',c:'china',t:'satellite',date:'1970-04-24',sz:'仍在轨道',se:'Still in orbit',dz:'中国第一颗人造地球卫星。',de:"China's first artificial satellite."},
+ {zh:'礼炮1号',en:'Salyut 1',c:'russia',t:'station',date:'1971-04-19',sz:'已再入大气层',se:'Re-entered',dz:'人类第一个空间站。',de:'The first space station.'},
+ {zh:'旅行者1号',en:'Voyager 1',c:'usa',t:'probe',date:'1977-09-05',sz:'星际空间飞行中',se:'In interstellar space',dz:'距地球最远的人造物体，已进入星际空间。',de:'The most distant human-made object, now in interstellar space.'},
+ {zh:'和平号空间站',en:'Mir',c:'russia',t:'station',date:'1986-02-20',sz:'2001年再入',se:'Deorbited 2001',dz:'长期运行的模块化空间站，运行约15年。',de:'Long-lived modular station that operated about 15 years.'},
+ {zh:'哈勃空间望远镜',en:'Hubble Space Telescope',c:'usa',t:'telescope',date:'1990-04-24',sz:'在轨运行',se:'Operating',dz:'改变了人类对宇宙的认识，服役三十余年。',de:'Transformed astronomy over three decades of service.'},
+ {zh:'卡西尼号',en:'Cassini',c:'usa',t:'probe',date:'1997-10-15',sz:'2017年坠入土星',se:'Ended at Saturn 2017',dz:'环绕土星13年，揭示土卫二的地下海洋喷泉。',de:'Orbited Saturn for 13 years, revealing Enceladus plumes.'},
+ {zh:'国际空间站',en:'International Space Station',c:'intl',t:'station',date:'1998-11-20',sz:'在轨运行',se:'Operating',dz:'多国合作建造的近地轨道空间站，长期有人驻守。',de:'Multinational station in low Earth orbit, continuously crewed.'},
+ {zh:'神舟五号',en:'Shenzhou 5',c:'china',t:'crewed',date:'2003-10-15',sz:'任务完成',se:'Completed',dz:'杨利伟乘它完成中国首次载人航天飞行。',de:"China's first crewed spaceflight, with Yang Liwei."},
+ {zh:'罗塞塔号',en:'Rosetta',c:'europe',t:'probe',date:'2004-03-02',sz:'任务完成',se:'Completed',dz:'首个环绕并登陆彗星的探测器。',de:'First spacecraft to orbit and land on a comet.'},
+ {zh:'嫦娥一号',en:"Chang'e 1",c:'china',t:'probe',date:'2007-10-24',sz:'任务完成',se:'Completed',dz:'中国首颗月球探测卫星。',de:"China's first lunar orbiter."},
+ {zh:'好奇号',en:'Curiosity',c:'usa',t:'rover',date:'2011-11-26',sz:'火星表面运行',se:'Operating on Mars',dz:'核动力火星车，2012年登陆盖尔陨石坑。',de:'Nuclear-powered rover that landed in Gale Crater in 2012.'},
+ {zh:'隼鸟2号',en:'Hayabusa2',c:'japan',t:'probe',date:'2014-12-03',sz:'扩展任务中',se:'Extended mission',dz:'从小行星龙宫采样并成功送回地球。',de:'Returned samples from asteroid Ryugu to Earth.'},
+ {zh:'帕克太阳探测器',en:'Parker Solar Probe',c:'usa',t:'probe',date:'2018-08-12',sz:'运行中',se:'Operating',dz:'飞入太阳日冕，是最接近太阳的航天器。',de:'Flies through the solar corona, closest ever to the Sun.'},
+ {zh:'嫦娥四号',en:"Chang'e 4",c:'china',t:'lander',date:'2018-12-08',sz:'任务完成',se:'Completed',dz:'人类首次在月球背面软着陆。',de:'First soft landing on the far side of the Moon.'},
+ {zh:'天问一号',en:'Tianwen-1',c:'china',t:'probe',date:'2020-07-23',sz:'任务完成',se:'Completed',dz:'中国首个火星探测任务，祝融号成功登陆火星。',de:"China's first Mars mission; Zhurong rover landed successfully."},
+ {zh:'毅力号',en:'Perseverance',c:'usa',t:'rover',date:'2020-07-30',sz:'火星表面运行',se:'Operating on Mars',dz:'在杰泽罗陨石坑搜寻远古生命迹象并封存样本。',de:'Seeks signs of ancient life in Jezero Crater and caches samples.'},
+ {zh:'天宫空间站',en:'Tiangong Space Station',c:'china',t:'station',date:'2021-04-29',sz:'在轨运行',se:'Operating',dz:'中国空间站，天和核心舱于2021年发射入轨。',de:"China's space station; Tianhe core module launched in 2021."},
+ {zh:'詹姆斯·韦伯空间望远镜',en:'James Webb Space Telescope',c:'intl',t:'telescope',date:'2021-12-25',sz:'运行中',se:'Operating',dz:'史上最强大的空间望远镜，观测宇宙早期星系。',de:'Most powerful space telescope, observing the earliest galaxies.'},
+ {zh:'阿尔忒弥斯1号（猎户座）',en:'Artemis I (Orion)',c:'usa',t:'crewed',date:'2022-11-16',sz:'任务完成',se:'Completed',dz:'猎户座飞船无人绕月飞行，为载人登月做准备。',de:'Uncrewed Orion lunar flight paving the way for crewed return.'},
+ {zh:'欧几里得',en:'Euclid',c:'europe',t:'telescope',date:'2023-07-01',sz:'运行中',se:'Operating',dz:'绘制宇宙三维地图，研究暗物质与暗能量。',de:'Maps the 3D universe to study dark matter and dark energy.'},
+ {zh:'月船3号',en:'Chandrayaan-3',c:'india',t:'lander',date:'2023-07-14',sz:'任务完成',se:'Completed',dz:'印度首次在月球南极附近成功软着陆。',de:"India's first successful soft landing near the lunar south pole."}
+];
+
+/* ---------- state ---------- */
+const LAUNCH_API='https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=30&mode=detailed&ordering=net';
+const NEWS_API='https://api.spaceflightnewsapi.net/v4/articles/?limit=24&ordering=-published_at';
+let launches=[],news=[],snapL=false,snapN=false,region='all',aCountry='all',aType='all',watch={},recent=[];
+let launchView=localStorage.getItem('ow_view')||'list',calCursor=null,calSel=null;
+let statsData=null,statsTs=0,statsSnap=false,statsFetched=false;
+let archiveMode='featured',catalog=null,catalogLoading=false,catResults=[];
+let catQ='',catType='P',catState='all',catDecade='all',catStatus='all',catSort='new',catShown=50;
+try{watch=JSON.parse(localStorage.getItem('watchlist')||'{}');}catch(e){watch={};}
+try{recent=JSON.parse(localStorage.getItem('ow_recent')||'[]');}catch(e){recent=[];}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600);}
+function saveWatch(){localStorage.setItem('watchlist',JSON.stringify(watch));updateBadge();}
+const isWatched=id=>Object.prototype.hasOwnProperty.call(watch,id);
+
+/* ---------- time formatting in chosen zone ---------- */
+function tzOpt(){return settings.tz==='local'?undefined:settings.tz;}
+function tzLabel(){return settings.tz==='UTC'?'UTC':settings.tz==='Asia/Shanghai'?(settings.lang==='zh'?'北京时间':'Beijing time'):(settings.lang==='zh'?'本地时间':'Local time');}
+function partsInTz(date){
+ const f=new Intl.DateTimeFormat('en-CA',{timeZone:tzOpt(),year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',weekday:'short'});
+ const p={};f.formatToParts(date).forEach(x=>p[x.type]=x.value);return p;
+}
+function fmtWhen(net){
+ const d=new Date(net),p=partsInTz(d);
+ if(settings.lang==='zh'){
+  const wk={Sun:'日',Mon:'一',Tue:'二',Wed:'三',Thu:'四',Fri:'五',Sat:'六'}[p.weekday];
+  return (+p.month)+'/'+(+p.day)+'周'+wk+' '+p.hour+':'+p.minute+'（'+tzLabel()+'）';
+ }
+ return p.weekday+' '+p.month+'/'+p.day+' '+p.hour+':'+p.minute+' ('+tzLabel()+')';
+}
+function dayKey(net){const p=partsInTz(new Date(net));return p.year+'-'+p.month+'-'+p.day;}
+function dayLabel(net){
+ const p=partsInTz(new Date(net)),now=partsInTz(new Date());
+ const diff=Math.round((Date.UTC(+p.year,+p.month-1,+p.day)-Date.UTC(+now.year,+now.month-1,+now.day))/86400000);
+ let base;
+ if(settings.lang==='zh'){const wk={Sun:'日',Mon:'一',Tue:'二',Wed:'三',Thu:'四',Fri:'五',Sat:'六'}[p.weekday];
+  base=(+p.month)+'月'+(+p.day)+'日星期'+wk;}
+ else base=p.weekday+', '+p.month+'/'+p.day+'/'+p.year;
+ if(diff===0)return T().today+' · '+base;
+ if(diff===1)return T().tomorrow+' · '+base;
+ return base;
+}
+function fmtCountdown(net){
+ let diff=Math.floor((new Date(net).getTime()-Date.now())/1000);
+ if(isNaN(diff))return '--:--:--';
+ const sign=diff<0?'T+':'T-';diff=Math.abs(diff);
+ const d=Math.floor(diff/86400),h=Math.floor(diff%86400/3600),m=Math.floor(diff%3600/60),s=diff%60;
+ const p=n=>String(n).padStart(2,'0');
+ return d>0?sign+d+T().dayUnit+p(h)+':'+p(m)+':'+p(s):sign+p(h)+':'+p(m)+':'+p(s);
+}
+function relTime(iso){
+ const diff=Date.now()-new Date(iso).getTime(),h=Math.floor(diff/3600000);
+ if(h<1)return Math.max(1,Math.floor(diff/60000))+T().minAgo;
+ if(h<24)return h+T().hourAgo;
+ return Math.floor(h/24)+T().dayAgo;
+}
+function regionOf(l){const cc=(((l.pad||{}).location||{}).country_code||'').toUpperCase();
+ if(cc==='CHN'||cc==='CN')return 'china';if(cc==='USA'||cc==='US')return 'usa';return 'other';}
+function imgOf(l){if(!l)return '';if(typeof l.image==='string')return l.image;if(l.image&&l.image.image_url)return l.image.image_url;return '';}
+
+/* ---------- launch detail submenu with official links ---------- */
+function collectLinks(l){
+ const out=[],seen=new Set();
+ const add=(url,label)=>{if(!url||typeof url!=='string')return;
+  if(!/^https?:\/\//i.test(url)||seen.has(url))return;seen.add(url);out.push({url,label});};
+ const fromList=(list,label)=>{(list||[]).forEach(u=>{
+   if(typeof u==='string')add(u,label);
+   else if(u&&u.url)add(u.url,u.title||label);});};
+ fromList(l.infoURLs,T().official);
+ fromList(l.vidURLs,T().live);
+ const prov=l.launch_service_provider||{};
+ add(prov.info_url,T().agencySite);
+ const pad=l.pad||{};
+ add(pad.info_url,T().padInfo);
+ add(pad.map_url,T().map);
+ add(pad.wiki_url,T().padInfo+' (Wiki)');
+ return out;
+}
+function detailHtml(l){
+ const m=l.mission||{},pad=l.pad||{},loc=pad.location||{},prov=l.launch_service_provider||{};
+ const rocket=((l.rocket||{}).configuration||{}).full_name||((l.rocket||{}).configuration||{}).name||'';
+ const rows=[];
+ const row=(k,v)=>{if(v)rows.push('<div class="kv"><span class="k">'+esc(k)+'</span><span>'+esc(v)+'</span></div>');};
+ row(T().rocket,rocket);row(T().agency,prov.name);row(T().pad,pad.name);row(T().location,loc.name);
+ row(T().orbit,m.orbit&&m.orbit.name);row(T().mtype,m.type);row(T().status,(l.status||{}).name);
+ if(l.window_start&&l.window_end)row(T().window,fmtWhen(l.window_start)+' → '+fmtWhen(l.window_end));
+ if(l.probability!=null&&l.probability>=0)row(T().probability,l.probability+'%');
+ let html=rows.join('');
+ if(m.description)html+='<div class="desc">'+esc(m.description)+'</div>';
+ const links=collectLinks(l);
+ if(links.length)html+='<div class="link-row">'+links.map(x=>
+   '<a class="official-link" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+icon('open')+'<span>'+esc(x.label)+'</span></a>').join('')+'</div>';
+ const wx=weatherPlaceholder(l);
+ return (html||esc(T().noDetail))+wx;
+}
+function followBtn(l,cls){
+ const on=isWatched(l.id);
+ return '<button class="'+cls+(on?' on':'')+'" data-follow="'+esc(l.id)+'" aria-label="Follow">'+icon('bell')+
+  (cls==='follow-btn'?(on?T().followed:T().follow):'')+'</button>';
+}
+function detailBlock(l){
+ return '<button class="detail-btn" data-detail>'+T().detail+icon('expand')+'</button>'+
+  '<div class="detail">'+detailHtml(l)+'</div>';
+}
+function renderHero(){
+ const next=launches.find(l=>new Date(l.net).getTime()>Date.now()-3600000)||launches[0];
+ if(!next){$('hero').innerHTML='';return;}
+ const loc=((next.pad||{}).location||{}).name||'',prov=(next.launch_service_provider||{}).name||'';
+ const status=(next.status||{}).abbrev||'',img=imgOf(next);
+ $('hero').innerHTML='<div class="hero">'+(img?'<img class="bg" src="'+esc(img)+'" alt="">':'')+
+  '<div class="body"><div class="kicker">'+icon('rocket')+T().next+
+  (status==='Go'?'<span class="go">● Go for Launch</span>':'')+'</div>'+
+  '<h2>'+esc(next.name)+'</h2><div class="loc">'+icon('place')+'<span>'+esc(loc)+(prov?' · '+esc(prov):'')+'</span></div>'+
+  '<div class="countdown"><div class="num">'+icon('schedule')+'<span data-countdown="'+esc(next.net)+'">'+fmtCountdown(next.net)+'</span></div>'+
+  '<div class="when">'+fmtWhen(next.net)+'</div></div>'+
+  followBtn(next,'follow-btn')+detailBlock(next)+'</div></div>';
+}
+function launchCard(l){
+ const loc=((l.pad||{}).location||{}).name||'',prov=(l.launch_service_provider||{}).name||'';
+ const status=(l.status||{}).name||'',img=imgOf(l),m=l.mission||{};
+ return '<div class="card" data-launch-id="'+esc(l.id)+'"><div class="row">'+
+  (img?'<img class="thumb" src="'+esc(img)+'" alt="" loading="lazy">':'')+
+  '<div class="main"><h3>'+esc(l.name)+'</h3>'+
+  '<div class="time">'+fmtWhen(l.net)+' · <span data-countdown="'+esc(l.net)+'">'+fmtCountdown(l.net)+'</span></div>'+
+  '<div class="meta">'+esc(loc)+(prov?' · '+esc(prov):'')+'</div></div>'+followBtn(l,'bell')+'</div>'+
+  '<div class="tags">'+(status?'<span class="tag">● '+esc(status)+'</span>':'')+
+  (m.type?'<span class="tag plain">'+esc(m.type)+'</span>':'')+
+  (m.orbit&&m.orbit.name?'<span class="tag plain">'+esc(m.orbit.name)+'</span>':'')+'</div>'+
+  detailBlock(l)+'</div>';
+}
+function renderLaunches(){
+ renderHero();
+ const cal=launchView==='cal';
+ $('calendarWrap').style.display=cal?'':'none';
+ $('launchList').style.display=cal?'none':'';
+ if(cal){renderCalendar();return;}
+ const list=launches.filter(l=>region==='all'||regionOf(l)===region);
+ if(!list.length){$('launchList').innerHTML='<div class="empty">'+(launches.length?T().noResults:T().noLaunch)+'</div>';return;}
+ let html='',lastDay='';
+ for(const l of list){const dk=dayKey(l.net);
+  if(dk!==lastDay){html+='<div class="day">'+esc(dayLabel(l.net))+'</div>';lastDay=dk;}
+  html+=launchCard(l);}
+ $('launchList').innerHTML=html;
+}
+function renderNews(){
+ if(!news.length){$('newsList').innerHTML='<div class="empty">'+T().noNews+'</div>';return;}
+ $('newsList').innerHTML=news.map(a=>'<div class="news-card" data-url="'+esc(a.url)+'">'+
+  (a.image_url?'<img src="'+esc(a.image_url)+'" alt="" loading="lazy">':'')+
+  '<div class="body"><div class="src">'+esc(a.news_site)+' · '+relTime(a.published_at)+'</div>'+
+  '<h3>'+esc(a.title)+'</h3>'+(a.summary?'<div class="sum">'+esc(a.summary)+'</div>':'')+'</div></div>').join('');
+}
+function archiveName(a){return settings.lang==='zh'?a.zh:a.en;}
+function renderArchive(){
+ const feat=archiveMode==='featured';
+ $('archiveFeatured').style.display=feat?'':'none';
+ $('archiveCatalog').style.display=feat?'none':'';
+ if(!feat){renderCatalog();return;}
+ const list=ARCHIVE.filter(a=>(aCountry==='all'||a.c===aCountry)&&(aType==='all'||a.t===aType))
+  .slice().sort((a,b)=>a.date<b.date?-1:1);
+ if(!list.length){$('archiveList').innerHTML='<div class="empty">'+T().noResults+'</div>';return;}
+ $('archiveList').innerHTML=list.map(a=>{
+  const idx=ARCHIVE.indexOf(a);
+  return '<div class="card" data-archive-id="'+idx+'"><div class="row"><div class="main">'+
+   '<h3>'+esc(archiveName(a))+'</h3><div class="time">'+esc(a.date.slice(0,4))+' · '+esc(T().aCountry[a.c])+' · '+esc(T().aType[a.t])+'</div></div></div>'+
+   '<button class="detail-btn" data-detail>'+T().detail+icon('expand')+'</button>'+
+   '<div class="detail">'+
+   '<div class="kv"><span class="k">'+T().launchDate+'</span><span>'+esc(a.date)+'</span></div>'+
+   '<div class="kv"><span class="k">'+T().aCountryK+'</span><span>'+esc(T().aCountry[a.c])+'</span></div>'+
+   '<div class="kv"><span class="k">'+T().aTypeK+'</span><span>'+esc(T().aType[a.t])+'</span></div>'+
+   '<div class="kv"><span class="k">'+T().aStatus+'</span><span>'+esc(settings.lang==='zh'?a.sz:a.se)+'</span></div>'+
+   '<div class="desc">'+esc(settings.lang==='zh'?a.dz:a.de)+'</div></div></div>';}).join('');
+}
+
+/* ---------- full spacecraft catalog (GCAT, offline, lazy) ---------- */
+const STATE_NAMES={
+ US:['美国','USA'],SU:['苏联','USSR'],CN:['中国','China'],RU:['俄罗斯','Russia'],F:['法国','France'],
+ J:['日本','Japan'],UK:['英国','UK'],IN:['印度','India'],NZ:['新西兰','New Zealand'],D:['德国','Germany'],
+ CA:['加拿大','Canada'],I:['意大利','Italy'],L:['卢森堡','Luxembourg'],KR:['韩国','South Korea'],
+ E:['西班牙','Spain'],AU:['澳大利亚','Australia'],IL:['以色列','Israel'],TR:['土耳其','Türkiye'],
+ 'I-ESA':['欧空局','ESA'],'I-INT':['国际组织','International'],'I-EUM':['欧洲气象卫星组织','EUMETSAT'],
+ 'I-INM':['国际海事卫星组织','Inmarsat'],'I-ARAB':['阿拉伯卫星通信组织','Arabsat'],'I-NATO':['北约','NATO'],
+ KP:['朝鲜','North Korea'],IR:['伊朗','Iran'],BR:['巴西','Brazil'],AR:['阿根廷','Argentina'],
+ UA:['乌克兰','Ukraine'],KZ:['哈萨克斯坦','Kazakhstan'],BY:['白俄罗斯','Belarus'],NL:['荷兰','Netherlands'],
+ CH:['瑞士','Switzerland'],SE:['瑞典','Sweden'],NO:['挪威','Norway'],DK:['丹麦','Denmark'],
+ FI:['芬兰','Finland'],AT:['奥地利','Austria'],B:['比利时','Belgium'],PL:['波兰','Poland'],
+ CZ:['捷克','Czechia'],HU:['匈牙利','Hungary'],GR:['希腊','Greece'],PT:['葡萄牙','Portugal'],
+ MX:['墨西哥','Mexico'],CL:['智利','Chile'],CO:['哥伦比亚','Colombia'],PE:['秘鲁','Peru'],
+ ZA:['南非','South Africa'],EG:['埃及','Egypt'],NG:['尼日利亚','Nigeria'],KE:['肯尼亚','Kenya'],
+ SA:['沙特阿拉伯','Saudi Arabia'],AE:['阿联酋','UAE'],QA:['卡塔尔','Qatar'],PK:['巴基斯坦','Pakistan'],
+ BD:['孟加拉国','Bangladesh'],TH:['泰国','Thailand'],VN:['越南','Vietnam'],ID:['印度尼西亚','Indonesia'],
+ MY:['马来西亚','Malaysia'],SG:['新加坡','Singapore'],PH:['菲律宾','Philippines'],TW:['中国台湾','Taiwan'],
+ HK:['中国香港','Hong Kong'],MO:['中国澳门','Macau'],MN:['蒙古','Mongolia'],NP:['尼泊尔','Nepal'],
+ LK:['斯里兰卡','Sri Lanka'],MM:['缅甸','Myanmar'],KH:['柬埔寨','Cambodia'],LA:['老挝','Laos'],
+ AZ:['阿塞拜疆','Azerbaijan'],AM:['亚美尼亚','Armenia'],GE:['格鲁吉亚','Georgia'],LT:['立陶宛','Lithuania'],
+ LV:['拉脱维亚','Latvia'],EE:['爱沙尼亚','Estonia'],RO:['罗马尼亚','Romania'],BG:['保加利亚','Bulgaria'],
+ HR:['克罗地亚','Croatia'],SI:['斯洛文尼亚','Slovenia'],SK:['斯洛伐克','Slovakia'],IE:['爱尔兰','Ireland'],
+ IS:['冰岛','Iceland'],MT:['马耳他','Malta'],CY:['塞浦路斯','Cyprus'],LU:['卢森堡','Luxembourg'],
+ BO:['玻利维亚','Bolivia'],EC:['厄瓜多尔','Ecuador'],VE:['委内瑞拉','Venezuela'],UY:['乌拉圭','Uruguay'],
+ PY:['巴拉圭','Paraguay'],GT:['危地马拉','Guatemala'],CR:['哥斯达黎加','Costa Rica'],DZ:['阿尔及利亚','Algeria'],
+ MA:['摩洛哥','Morocco'],TN:['突尼斯','Tunisia'],AO:['安哥拉','Angola'],ET:['埃塞俄比亚','Ethiopia'],
+ GH:['加纳','Ghana'],RW:['卢旺达','Rwanda'],SD:['苏丹','Sudan'],IQ:['伊拉克','Iraq'],JO:['约旦','Jordan'],
+ LB:['黎巴嫩','Lebanon'],OM:['阿曼','Oman'],KW:['科威特','Kuwait'],BH:['巴林','Bahrain'],
+ CSFR:['捷克斯洛伐克','Czechoslovakia'],CSSR:['捷克斯洛伐克','Czechoslovakia']};
+function stateName(code){
+ const n=STATE_NAMES[code];
+ if(!n)return code||'—';
+ return (settings.lang==='zh'?n[0]:n[1])+' ('+code+')';
+}
+function statusGroup(code){
+ code=(code||'').replace('?','');
+ if(code==='O'||code==='AO'||code==='OX')return 'orbit';
+ if(code==='R'||code==='AR'||code==='D'||code==='E'||code==='TFR')return 'decayed';
+ if(code==='L'||code==='LF'||code==='AL')return 'landed';
+ if(code==='DSO'||code==='DSA')return 'deep';
+ return 'other';
+}
+function orbitLabel(o){
+ if(!o)return '';
+ const base=o.split('/')[0];
+ const zh={LLEO:'低地球轨道',LEO:'低地球轨道',MEO:'中地球轨道',GEO:'地球静止轨道',GTO:'地球同步转移轨道',
+  HEO:'大椭圆轨道',VHEO:'超高椭圆轨道',CLO:'地月轨道',EEO:'逃逸轨道',DSO:'深空轨道',TA:'跨大气层',SO:'亚轨道'};
+ const en={LLEO:'Low Earth orbit',LEO:'Low Earth orbit',MEO:'Medium Earth orbit',GEO:'Geostationary orbit',
+  GTO:'Geostationary transfer orbit',HEO:'Highly elliptical orbit',VHEO:'Very high elliptical orbit',
+  CLO:'Cislunar orbit',EEO:'Escape orbit',DSO:'Deep-space orbit',TA:'Transatmospheric',SO:'Suborbital'};
+ const label=(settings.lang==='zh'?zh:en)[base];
+ return label?label+' ('+o+')':o;
+}
+function loadCatalog(cb){
+ if(catalog){if(cb)cb();return;}
+ if(catalogLoading)return;
+ catalogLoading=true;
+ const sc=document.createElement('script');
+ sc.src='catalog.js';
+ sc.onload=()=>{
+  const lines=(window.OW_CATALOG||'').split('\n');
+  catalog=[];
+  for(const line of lines){
+   if(!line||line.charAt(0)==='#')continue;
+   const f=line.split('\t');
+   if(f.length<12)continue;
+   catalog.push({name:f[0],pl:f[1],date:f[2],state:f[3],cat:f[4],orbit:f[5],status:f[6],
+    mass:f[7],piece:f[8],satcat:f[9],owner:f[10],end:f[11],
+    q:(f[0]+' '+f[1]+' '+f[8]).toLowerCase()});
+  }
+  window.OW_CATALOG=null;
+  catalogLoading=false;
+  buildCatalogFilters();
+  if(cb)cb();
+ };
+ sc.onerror=()=>{catalogLoading=false;};
+ document.head.appendChild(sc);
+}
+function buildCatalogFilters(){
+ if(!catalog)return;
+ const counts={};
+ catalog.forEach(c=>{counts[c.state]=(counts[c.state]||0)+1;});
+ const states=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+ const fill=(id,items,cur)=>{
+  const el=$(id);if(!el)return;
+  el.innerHTML=items.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(l)+'</option>').join('');
+ };
+ fill('catTypeSel',[['P',T().catTypes.P],['all',T().catTypes.all],['C',T().catTypes.C],['R',T().catTypes.R],['D',T().catTypes.D],['Z',T().catTypes.Z]],catType);
+ fill('catStateSel',[['all',T().allCountries]].concat(states.map(st=>[st,stateName(st)+' · '+counts[st].toLocaleString()])),catState);
+ const decades=[];for(let d=1950;d<=2020;d+=10)decades.push([String(d),settings.lang==='zh'?d+'年代':d+'s']);
+ fill('catDecadeSel',[['all',T().allDecades]].concat(decades),catDecade);
+ fill('catStatusSel',Object.keys(T().catStatuses).map(k=>[k,T().catStatuses[k]]),catStatus);
+ fill('catSortSel',[['new',T().catSortNew],['old',T().catSortOld]],catSort);
+ $('catSearch').placeholder=T().catSearchPh;
+ $('catNote').textContent=T().catNote;
+ $('catMore').textContent=T().loadMore;
+}
+function filterCatalog(){
+ if(!catalog){catResults=[];return;}
+ const q=catQ.trim().toLowerCase();
+ catResults=catalog.filter(c=>{
+  if(catType!=='all'&&c.cat!==catType)return false;
+  if(catState!=='all'&&c.state!==catState)return false;
+  if(catDecade!=='all'&&(!c.date||Math.floor(+c.date.slice(0,4)/10)*10!==+catDecade))return false;
+  if(catStatus!=='all'&&statusGroup(c.status)!==catStatus)return false;
+  if(q&&!c.q.includes(q))return false;
+  return true;
+ });
+ catResults.sort((a,b)=>{
+  if(!a.date&&!b.date)return 0;
+  if(!a.date)return 1;
+  if(!b.date)return -1;
+  return catSort==='new'?(a.date<b.date?1:-1):(a.date<b.date?-1:1);
+ });
+}
+function catalogCard(c,idx){
+ const rows=[];
+ const row=(k,v)=>{if(v)rows.push('<div class="kv"><span class="k">'+esc(k)+'</span><span>'+esc(v)+'</span></div>');};
+ row(T().altName,c.pl);
+ row(T().launchDate,c.date);
+ row(T().aCountryK,stateName(c.state));
+ row(T().aTypeK,T().catTypes[c.cat]||c.cat);
+ row(T().aStatus,T().catStatuses[statusGroup(c.status)]+(c.status?' ('+c.status+')':''));
+ row(T().orbitK,orbitLabel(c.orbit));
+ row(T().mass,c.mass?Number(c.mass).toLocaleString()+' kg':'');
+ row(T().owner,c.owner);
+ row(T().pieceK,c.piece);
+ row(T().satcatK,c.satcat);
+ row(T().endDate,c.end);
+ return '<div class="card" data-cat-id="'+idx+'"><div class="row"><div class="main">'+
+  '<h3>'+esc(c.name)+'</h3><div class="time">'+esc(c.date||'—')+' · '+esc(stateName(c.state))+
+  ' · '+esc(T().catStatuses[statusGroup(c.status)])+'</div>'+
+  (c.pl?'<div class="meta">'+esc(c.pl)+'</div>':'')+'</div></div>'+
+  '<button class="detail-btn" data-detail>'+T().detail+icon('expand')+'</button>'+
+  '<div class="detail">'+rows.join('')+'</div></div>';
+}
+function renderCatalog(){
+ const list=$('catList');
+ if(!catalog){
+  $('catCount').textContent='';
+  list.innerHTML='<div class="empty">'+T().catLoading+'</div>';
+  $('catMore').style.display='none';
+  loadCatalog(()=>{buildCatalogFilters();renderCatalog();});
+  return;
+ }
+ buildCatalogFilters();
+ filterCatalog();
+ $('catCount').textContent=T().catCount(catResults.length,catalog.length);
+ if(!catResults.length){list.innerHTML='<div class="empty">'+T().noResults+'</div>';$('catMore').style.display='none';return;}
+ list.innerHTML=catResults.slice(0,catShown).map((c,i)=>catalogCard(c,i)).join('');
+ $('catMore').style.display=catShown<catResults.length?'block':'none';
+}
+
+function renderWatch(){
+ const items=Object.values(watch).sort((a,b)=>new Date(a.net)-new Date(b.net));
+ if(!items.length){$('watchList').innerHTML='<div class="empty">'+T().noWatch+'</div>';return;}
+ $('watchList').innerHTML=items.map(l=>{
+  const loc=((l.pad||{}).location||{}).name||'';
+  return '<div class="card" data-launch-id="'+esc(l.id)+'"><div class="row"><div class="main"><h3>'+esc(l.name)+'</h3>'+
+   '<div class="meta">'+esc(loc)+'</div><div class="watch-count" data-countdown="'+esc(l.net)+'">'+fmtCountdown(l.net)+'</div>'+
+   '<div class="meta">'+fmtWhen(l.net)+'</div></div>'+followBtn(l,'bell')+'</div>'+detailBlock(l)+'</div>';}).join('');
+}
+function updateBadge(){const n=Object.keys(watch).length,b=$('watchBadge');
+ if(b){b.textContent=n;b.style.display=n?'flex':'none';}}
+function fmtStamp(ts){return new Date(ts).toLocaleString(settings.lang==='zh'?'zh-CN':'en-US',
+  {timeZone:tzOpt(),month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+' ('+tzLabel()+')';}
+function setUpdated(){
+ if((snapL||snapN)&&window.OW_SNAPSHOT){$('updated').textContent=T().snapshot+fmtStamp(window.OW_SNAPSHOT.ts);return;}
+ const t=localStorage.getItem('updatedAt');
+ $('updated').textContent=t?T().updated+fmtStamp(+t):'';}
+
+/* ---------- chips / nav / settings rendering ---------- */
+function buildChips(el,items,current,onPick){
+ el.innerHTML='';
+ items.forEach(([v,label])=>{const c=document.createElement('button');
+  c.className='chip'+(v===current?' sel':'');c.textContent=label;
+  c.addEventListener('click',()=>onPick(v));el.appendChild(c);});
+}
+const TABS=[{id:'launches',icon:'calendar'},{id:'news',icon:'article'},{id:'archive',icon:'archive'},{id:'stats',icon:'stats'},{id:'watch',icon:'bell'}];
+let curTab=0;
+let navSuppressClick=0;
+function buildNav(){
+ const nav=$('bottomNav');
+ nav.querySelectorAll('button').forEach(b=>b.remove());
+ TABS.forEach((t,i)=>{const b=document.createElement('button');
+  b.innerHTML=icon(t.icon)+'<span class="lbl">'+T()[t.id]+'</span>'+(t.id==='watch'?'<span class="badge" id="watchBadge"></span>':'');
+  if(i===curTab)b.classList.add('sel');
+  b.addEventListener('click',()=>{if(Date.now()<navSuppressClick)return;switchTab(i);});nav.appendChild(b);});
+ updateBadge();
+}
+function switchTab(i){
+ curTab=i;if(navigator.vibrate)navigator.vibrate(8);
+ $('navIndicator').style.setProperty('--sel',i);
+ [...$('bottomNav').querySelectorAll('button')].forEach((b,j)=>b.classList.toggle('sel',j===i));
+ TABS.forEach((t,j)=>$('panel-'+t.id).classList.toggle('active',j===i));
+ window.scrollTo({top:0});
+ if(TABS[i].id==='stats'&&!statsFetched)fetchStats();
+ if(TABS[i].id==='archive'&&archiveMode==='catalog')renderCatalog();
+}
+/* Draggable dock: blue ellipse follows the finger, snaps to nearest tab on release */
+(function initNavDrag(){
+ const nav=$('bottomNav'),ind=$('navIndicator');
+ let pid=null,startX=0,startY=0,dragging=false,vertical=false,pos=0,near=-1,samples=[];
+ function geometry(){
+  const r=nav.getBoundingClientRect();
+  vertical=r.height>r.width;
+  return r;
+ }
+ function posFromEvent(e,r){
+  let p;
+  if(vertical){const th=(r.height-12)/TABS.length;p=(e.clientY-r.top-6)/th-0.5;}
+  else{const tw=(r.width-12)/TABS.length;p=(e.clientX-r.left-6)/tw-0.5;}
+  return Math.max(0,Math.min(TABS.length-1,p));
+ }
+ function paint(p){
+  pos=p;
+  ind.style.setProperty('--sel',p);
+  const n=Math.round(p);
+  if(n!==near){
+   const first=near<0;near=n;
+   [...nav.querySelectorAll('button')].forEach((b,j)=>b.classList.toggle('sel',j===n));
+   if(!first&&navigator.vibrate)navigator.vibrate(5);
+  }
+ }
+ function endDrag(commit){
+  nav.classList.remove('dragging');
+  pid=null;dragging=false;
+  navSuppressClick=Date.now()+400;
+  let target=curTab;
+  if(commit){
+   let vel=0;
+   if(samples.length>1&&performance.now()-samples[samples.length-1].t<80){
+    const a=samples[0],b=samples[samples.length-1],dt=(b.t-a.t)/1000;
+    if(dt>0.02)vel=(b.p-a.p)/dt;
+   }
+   target=Math.max(0,Math.min(TABS.length-1,Math.round(pos+vel*0.12)));
+  }
+  near=-1;
+  if(commit&&target!==curTab){switchTab(target);}
+  else{
+   ind.style.setProperty('--sel',curTab);
+   [...nav.querySelectorAll('button')].forEach((b,j)=>b.classList.toggle('sel',j===curTab));
+   if(commit&&navigator.vibrate)navigator.vibrate(5);
+  }
+ }
+ nav.addEventListener('contextmenu',e=>e.preventDefault());
+ nav.addEventListener('pointerdown',e=>{
+  if(pid!==null||(e.pointerType==='mouse'&&e.button!==0))return;
+  pid=e.pointerId;startX=e.clientX;startY=e.clientY;dragging=false;near=-1;samples=[];
+  geometry();
+ });
+ nav.addEventListener('pointermove',e=>{
+  if(e.pointerId!==pid)return;
+  const r=geometry();
+  if(!dragging){
+   const d=vertical?Math.abs(e.clientY-startY):Math.abs(e.clientX-startX);
+   if(d<6)return;
+   dragging=true;
+   nav.classList.add('dragging');
+   try{nav.setPointerCapture(pid);}catch(err){}
+  }
+  e.preventDefault();
+  const p=posFromEvent(e,r);
+  paint(p);
+  const now=performance.now();
+  samples.push({t:now,p});
+  while(samples.length>2&&now-samples[0].t>120)samples.shift();
+ });
+ nav.addEventListener('pointerup',e=>{
+  if(e.pointerId!==pid)return;
+  if(dragging){e.preventDefault();endDrag(true);}
+  else pid=null;
+ });
+ nav.addEventListener('pointercancel',e=>{
+  if(e.pointerId!==pid)return;
+  if(dragging)endDrag(false);else pid=null;
+ });
+})();
+function segHtml(key,options){
+ return '<div class="seg" data-seg="'+key+'">'+options.map(([v,label])=>
+  '<button data-val="'+v+'" class="'+(settings[key]===v?'sel':'')+'">'+esc(label)+'</button>').join('')+'</div>';
+}
+function renderSettings(){
+ $('settingsTitle').textContent=T().settings;
+ $('settingsBody').innerHTML=
+  '<div class="set-group"><h3>'+T().lang+'</h3><p>'+T().langDesc+'</p>'+segHtml('lang',[['zh','中文'],['en','English']])+'</div>'+
+  '<div class="set-group"><h3>'+T().tz+'</h3><p>'+T().tzDesc+'</p>'+segHtml('tz',[['Asia/Shanghai',T().beijing],['UTC','UTC'],['local',T().local]])+'</div>'+
+  '<div class="set-group"><h3>'+T().theme+'</h3><p>'+T().themeDesc+'</p>'+segHtml('theme',[['dark',T().dark],['light',T().light],['system',T().system]])+'</div>'+
+  '<div class="set-group"><h3>'+T().reminders+'</h3><p>'+T().remindersDesc+'</p><div class="seg" id="remSeg">'+
+  '<button data-rem="1" class="'+(settings.reminders?'sel':'')+'">'+T().on+'</button>'+
+  '<button data-rem="0" class="'+(!settings.reminders?'sel':'')+'">'+T().off+'</button></div></div>';
+ $('remSeg').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+  settings.reminders=b.getAttribute('data-rem')==='1';saveSettings();syncReminders();renderSettings();}));
+ $('settingsBody').querySelectorAll('[data-seg]').forEach(seg=>{
+  seg.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+   settings[seg.getAttribute('data-seg')]=b.getAttribute('data-val');
+   saveSettings();applyTheme();renderAll();renderSettings();
+  }));});
+}
+function renderAll(){
+ document.documentElement.lang=settings.lang==='zh'?'zh-CN':'en';
+ $('globalSearch').placeholder=T().searchPh;
+ buildNav();
+ buildChips($('viewChips'),[['list',T().listView],['cal',T().calView]],launchView,
+  v=>{launchView=v;localStorage.setItem('ow_view',v);renderAll();});
+ buildChips($('regionChips'),[['all',T().all],['china',T().china],['usa',T().usa],['other',T().other]],region,
+  v=>{region=v;renderAll();});
+ buildChips($('archiveModeChips'),[['featured',T().featured],['catalog',T().fullCatalog]],archiveMode,
+  v=>{archiveMode=v;renderAll();});
+ buildChips($('archiveCountryChips'),Object.keys(T().aCountry).map(k=>[k,T().aCountry[k]]),aCountry,
+  v=>{aCountry=v;renderAll();});
+ buildChips($('archiveTypeChips'),Object.keys(T().aType).map(k=>[k,T().aType[k]]),aType,
+  v=>{aType=v;renderAll();});
+ setUpdated();renderLaunches();renderNews();renderArchive();renderStats();renderWatch();
+}
+
+/* ---------- global search ---------- */
+function renderSearch(q){
+ q=(q||'').trim().toLowerCase();
+ const box=$('searchResults');
+ if(!q){
+  box.innerHTML=recent.length?'<div class="result-group">'+T().recent+'</div><div class="chips">'+
+   recent.map(r=>'<button class="chip" data-recent="'+esc(r)+'">'+esc(r)+'</button>').join('')+'</div>'
+   :'<div class="empty">'+T().noRecent+'</div>';
+  return;
+ }
+ const lHits=launches.filter(l=>[l.name,(l.launch_service_provider||{}).name,((l.pad||{}).location||{}).name,
+   (l.pad||{}).name,(((l.rocket||{}).configuration||{}).name)].join(' ').toLowerCase().includes(q));
+ const nHits=news.filter(a=>((a.title||'')+' '+(a.news_site||'')+' '+(a.summary||'')).toLowerCase().includes(q));
+ const aHits=ARCHIVE.filter(a=>(a.zh+' '+a.en).toLowerCase().includes(q));
+ let cHits=[];
+ if(catalog){
+  cHits=catalog.filter(c=>c.q.includes(q)).slice(0,20);
+ }else if(q.length>=2){
+  loadCatalog(()=>{if($('searchOverlay').classList.contains('open'))renderSearch($('globalSearch').value);});
+ }
+ if(!lHits.length&&!nHits.length&&!aHits.length&&!cHits.length){box.innerHTML='<div class="empty">'+T().noResults+'</div>';return;}
+ let html='';
+ if(lHits.length)html+='<div class="result-group">'+T().launches+'</div>'+lHits.map(l=>
+  '<div class="result" data-go-launch="'+esc(l.id)+'"><h4>'+esc(l.name)+'</h4><div class="meta">'+fmtWhen(l.net)+'</div></div>').join('');
+ if(nHits.length)html+='<div class="result-group">'+T().news+'</div>'+nHits.map(a=>
+  '<div class="result" data-url="'+esc(a.url)+'"><h4>'+esc(a.title)+'</h4><div class="meta">'+esc(a.news_site)+'</div></div>').join('');
+ if(aHits.length)html+='<div class="result-group">'+T().archive+' · '+T().featured+'</div>'+aHits.map(a=>
+  '<div class="result" data-go-archive="'+ARCHIVE.indexOf(a)+'"><h4>'+esc(archiveName(a))+'</h4><div class="meta">'+esc(a.date.slice(0,4))+' · '+esc(T().aCountry[a.c])+'</div></div>').join('');
+ if(cHits.length)html+='<div class="result-group">'+T().archive+' · '+T().fullCatalog+'</div>'+cHits.map(c=>
+  '<div class="result" data-go-catalog="'+esc(c.name)+'"><h4>'+esc(c.name)+'</h4><div class="meta">'+esc(c.date||'—')+' · '+esc(stateName(c.state))+'</div></div>').join('');
+ box.innerHTML=html;
+}
+function rememberSearch(q){
+ q=q.trim();if(!q)return;
+ recent=[q,...recent.filter(r=>r!==q)].slice(0,8);
+ localStorage.setItem('ow_recent',JSON.stringify(recent));
+}
+function openOverlay(id){$(id).classList.add('open');}
+function closeOverlay(id){$(id).classList.remove('open');}
+function goToCard(selector){
+ const el=document.querySelector(selector);
+ if(!el)return;
+ el.scrollIntoView({behavior:'smooth',block:'center'});
+ const btn=el.querySelector('[data-detail]');
+ if(btn&&!btn.classList.contains('open'))btn.click();
+}
+
+/* ---------- data ---------- */
+async function fetchJson(url){
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);
+ try{const r=await fetch(url,{headers:{'Accept':'application/json'},signal:ctl.signal});
+  if(r.status===429)throw new Error('rate-limited');if(!r.ok)throw new Error('http-'+r.status);
+  return await r.json();}finally{clearTimeout(timer);}}
+async function refresh(manual){
+ const btn=$('refreshBtn');btn.classList.add('spinning');
+ let okAny=false,limited=false;
+ try{const d=await fetchJson(LAUNCH_API);
+  launches=(d.results||[]).slice().sort((a,b)=>new Date(a.net)-new Date(b.net));
+  localStorage.setItem('cacheLaunches',JSON.stringify(launches));snapL=false;okAny=true;
+ }catch(e){if(e.message==='rate-limited')limited=true;}
+ try{const d=await fetchJson(NEWS_API);news=d.results||[];
+  localStorage.setItem('cacheNews',JSON.stringify(news));snapN=false;okAny=true;
+ }catch(e){if(e.message==='rate-limited')limited=true;}
+ btn.classList.remove('spinning');
+ if(okAny){localStorage.setItem('updatedAt',String(Date.now()));
+  let changed=false;launches.forEach(l=>{if(isWatched(l.id)){watch[l.id]=l;changed=true;}});
+  if(changed){saveWatch();syncReminders();}}
+ if(manual&&TABS[curTab].id==='stats')fetchStats(true);
+ renderAll();
+ if(manual)toast(limited?T().rateLimited:okAny?T().updatedOk:T().updateFail);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const close=e.target.closest('[data-close]');
+ if(close){closeOverlay(close.getAttribute('data-close'));return;}
+ const f=e.target.closest('[data-follow]');
+ if(f){const id=f.getAttribute('data-follow');
+  if(isWatched(id)){delete watch[id];toast(T().unfollowed);}
+  else{const l=launches.find(x=>String(x.id)===id);if(l){watch[id]=l;toast(T().followed);}}
+  saveWatch();syncReminders();renderLaunches();renderWatch();return;}
+ const d=e.target.closest('[data-detail]');
+ if(d){d.classList.toggle('open');const box=d.nextElementSibling;if(box){box.classList.toggle('open');
+   if(box.classList.contains('open')){const wx=box.querySelector('[data-wx]');if(wx)loadWeather(wx);}}return;}
+ const rec=e.target.closest('[data-recent]');
+ if(rec){$('globalSearch').value=rec.getAttribute('data-recent');renderSearch($('globalSearch').value);return;}
+ const gl=e.target.closest('[data-go-launch]');
+ if(gl){rememberSearch($('globalSearch').value);closeOverlay('searchOverlay');region='all';renderAll();switchTab(0);
+  setTimeout(()=>goToCard('[data-launch-id="'+gl.getAttribute('data-go-launch')+'"]'),60);return;}
+ const gc=e.target.closest('[data-go-catalog]');
+ if(gc){rememberSearch($('globalSearch').value);closeOverlay('searchOverlay');
+  archiveMode='catalog';catQ=gc.getAttribute('data-go-catalog');catType='all';catState='all';
+  catDecade='all';catStatus='all';catShown=50;$('catSearch').value=catQ;
+  renderAll();switchTab(2);return;}
+ const ga=e.target.closest('[data-go-archive]');
+ if(ga){rememberSearch($('globalSearch').value);closeOverlay('searchOverlay');archiveMode='featured';aCountry='all';aType='all';renderAll();switchTab(2);
+  setTimeout(()=>goToCard('[data-archive-id="'+ga.getAttribute('data-go-archive')+'"]'),60);return;}
+ const card=e.target.closest('.news-card,.result[data-url]');
+ if(card&&card.dataset.url){rememberSearch($('globalSearch').value);window.location.href=card.dataset.url;}
+});
+$('globalSearch').addEventListener('input',e=>renderSearch(e.target.value));
+$('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter')rememberSearch(e.target.value);});
+$('catSearchIcon').innerHTML=icon('search');
+let catTimer=null;
+$('catSearch').addEventListener('input',e=>{
+ clearTimeout(catTimer);
+ catTimer=setTimeout(()=>{catQ=e.target.value;catShown=50;renderCatalog();},250);
+});
+[['catTypeSel',v=>catType=v],['catStateSel',v=>catState=v],['catDecadeSel',v=>catDecade=v],
+ ['catStatusSel',v=>catStatus=v],['catSortSel',v=>catSort=v]].forEach(([id,set])=>{
+ $(id).addEventListener('change',e=>{set(e.target.value);catShown=50;renderCatalog();});
+});
+$('catMore').addEventListener('click',()=>{catShown+=50;renderCatalog();});
+$('searchBtn').innerHTML=icon('search');
+$('searchBtn').addEventListener('click',()=>{openOverlay('searchOverlay');renderSearch($('globalSearch').value);
+ setTimeout(()=>$('globalSearch').focus(),80);});
+$('settingsBtn').innerHTML=icon('settings');
+$('settingsBtn').addEventListener('click',()=>{renderSettings();openOverlay('settingsOverlay');});
+$('refreshBtn').innerHTML=icon('refresh');
+$('refreshBtn').addEventListener('click',()=>refresh(true));
+$('searchIcon').innerHTML=icon('search');
+$('settingsBack').innerHTML=icon('back');
+$('searchBack').innerHTML=icon('back');
+setInterval(()=>{document.querySelectorAll('[data-countdown]').forEach(el=>{
+ el.textContent=fmtCountdown(el.getAttribute('data-countdown'));});},1000);
+
+/* ---------- monthly calendar ---------- */
+function renderCalendar(){
+ const nowP=partsInTz(new Date());
+ if(!calCursor)calCursor={y:+nowP.year,m:+nowP.month};
+ if(!calSel)calSel=nowP.year+'-'+nowP.month+'-'+nowP.day;
+ const y=calCursor.y,m=calCursor.m;
+ const first=new Date(Date.UTC(y,m-1,1));
+ let startDow=(first.getUTCDay()+6)%7; // Monday first
+ const daysInMonth=new Date(Date.UTC(y,m,0)).getUTCDate();
+ const byDay={};
+ launches.filter(l=>region==='all'||regionOf(l)===region).forEach(l=>{
+  const p=partsInTz(new Date(l.net));
+  if(+p.year===y&&+p.month===m){const k=p.year+'-'+p.month+'-'+p.day;(byDay[k]=byDay[k]||[]).push(l);}
+ });
+ const todayKey=nowP.year+'-'+nowP.month+'-'+nowP.day;
+ let cells=T().weekdays.map(w=>'<div class="cal-wd">'+w+'</div>').join('');
+ for(let i=0;i<startDow;i++)cells+='<button class="cal-day empty"></button>';
+ for(let d=1;d<=daysInMonth;d++){
+  const k=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  const n=(byDay[k]||[]).length;
+  const dots=n?'<span class="cal-dots">'+'<i></i>'.repeat(Math.min(n,3))+(n>3?'<em>'+n+'</em>':'')+'</span>':'<span class="cal-dots"></span>';
+  cells+='<button class="cal-day'+(k===todayKey?' today':'')+(k===calSel?' sel':'')+'" data-cal-day="'+k+'"><span class="dnum">'+d+'</span>'+dots+'</button>';
+ }
+ const title=settings.lang==='zh'?y+'年'+m+'月':T().months[m-1]+' '+y;
+ const selList=(byDay[calSel]||[]).slice().sort((a,b)=>new Date(a.net)-new Date(b.net));
+ $('calendarWrap').innerHTML=
+  '<div class="cal-head"><button class="icon-btn" data-cal-nav="-1" aria-label="Prev">‹</button><h3>'+esc(title)+'</h3>'+
+  '<button class="icon-btn" data-cal-nav="1" aria-label="Next">›</button></div>'+
+  '<div class="cal-grid">'+cells+'</div>'+
+  '<div class="day">'+esc(dayLabel(calSel+'T12:00:00Z'))+'</div>'+
+  (selList.length?selList.map(launchCard).join(''):'<div class="empty">'+T().noLaunchDay+'</div>');
+ $('calendarWrap').querySelectorAll('[data-cal-nav]').forEach(b=>b.addEventListener('click',()=>{
+  let mm=calCursor.m+ +b.getAttribute('data-cal-nav'),yy=calCursor.y;
+  if(mm<1){mm=12;yy--;}if(mm>12){mm=1;yy++;}
+  calCursor={y:yy,m:mm};renderCalendar();}));
+ $('calendarWrap').querySelectorAll('[data-cal-day]').forEach(b=>b.addEventListener('click',()=>{
+  calSel=b.getAttribute('data-cal-day');renderCalendar();}));
+}
+
+/* ---------- launch-site weather (Open-Meteo) ---------- */
+function padCoords(l){
+ const pad=l.pad||{};
+ let lat=parseFloat(pad.latitude),lon=parseFloat(pad.longitude);
+ if(isNaN(lat)||isNaN(lon)){
+  const m=/[?&]q=(-?[\d.]+),(-?[\d.]+)/.exec(pad.map_url||'');
+  if(m){lat=parseFloat(m[1]);lon=parseFloat(m[2]);}
+ }
+ return (isNaN(lat)||isNaN(lon))?null:{lat,lon};
+}
+function weatherPlaceholder(l){
+ const c=padCoords(l);if(!c)return '';
+ return '<div class="wx" data-wx data-lat="'+c.lat+'" data-lon="'+c.lon+'" data-net="'+esc(l.net)+'"></div>';
+}
+const WX_CODES={0:['晴','Clear'],1:['晴间多云','Mainly clear'],2:['多云','Partly cloudy'],3:['阴','Overcast'],
+ 45:['雾','Fog'],48:['雾','Fog'],51:['毛毛雨','Drizzle'],53:['毛毛雨','Drizzle'],55:['毛毛雨','Drizzle'],
+ 56:['冻毛毛雨','Freezing drizzle'],57:['冻毛毛雨','Freezing drizzle'],61:['小雨','Light rain'],63:['雨','Rain'],
+ 65:['大雨','Heavy rain'],66:['冻雨','Freezing rain'],67:['冻雨','Freezing rain'],71:['小雪','Light snow'],
+ 73:['雪','Snow'],75:['大雪','Heavy snow'],77:['雪粒','Snow grains'],80:['阵雨','Rain showers'],
+ 81:['阵雨','Rain showers'],82:['暴雨','Violent showers'],85:['阵雪','Snow showers'],86:['阵雪','Snow showers'],
+ 95:['雷暴','Thunderstorm'],96:['雷暴伴冰雹','Thunderstorm with hail'],99:['雷暴伴冰雹','Thunderstorm with hail']};
+function wxText(code){const w=WX_CODES[code];return w?w[settings.lang==='zh'?0:1]:'';}
+async function loadWeather(el){
+ if(el.dataset.loaded)return;el.dataset.loaded='1';
+ const lat=el.dataset.lat,lon=el.dataset.lon,net=el.dataset.net;
+ const cacheKey='ow_wx_'+lat+','+lon;
+ let data=null;
+ try{const c=JSON.parse(localStorage.getItem(cacheKey)||'null');
+  if(c&&Date.now()-c.ts<3600000)data=c.data;}catch(e){}
+ if(!data){
+  el.innerHTML='<div class="kv"><span class="k">'+T().weather+'</span><span>'+T().wxLoading+'</span></div>';
+  const url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+
+   '&current=temperature_2m,weather_code,wind_speed_10m'+
+   '&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max'+
+   '&forecast_days=16&timezone=auto';
+  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),6000);
+  try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error('http');
+   data=await r.json();
+   try{localStorage.setItem(cacheKey,JSON.stringify({ts:Date.now(),data}));}catch(e){}
+  }catch(e){el.innerHTML='';return;}
+  finally{clearTimeout(timer);}
+ }
+ // launch date in site-local terms: daily.time are site-local dates; compare with UTC date of net +-1 tolerance
+ const netDate=new Date(net);
+ const utcDay=netDate.toISOString().slice(0,10);
+ let idx=-1;
+ if(data.daily&&data.daily.time){
+  idx=data.daily.time.indexOf(utcDay);
+  if(idx<0){ // try site-local date via utc_offset_seconds
+   const local=new Date(netDate.getTime()+(data.utc_offset_seconds||0)*1000);
+   idx=data.daily.time.indexOf(local.toISOString().slice(0,10));
+  }
+ }
+ let val='';
+ if(idx>=0){
+  const d=data.daily;
+  val=T().wxForecast+': '+wxText(d.weather_code[idx])+' · '+
+   Math.round(d.temperature_2m_min[idx])+'° ~ '+Math.round(d.temperature_2m_max[idx])+'°C · '+
+   T().wxWind+' '+Math.round(d.wind_speed_10m_max[idx])+' km/h';
+ }else if(data.current){
+  const c=data.current;
+  val=T().wxNow+': '+wxText(c.weather_code)+' · '+Math.round(c.temperature_2m)+'°C · '+
+   T().wxWind+' '+Math.round(c.wind_speed_10m)+' km/h';
+ }
+ el.innerHTML=val?'<div class="kv"><span class="k">'+T().weather+'</span><span>'+esc(val)+'</span></div>':'';
+}
+
+/* ---------- statistics ---------- */
+function aggregateStats(results,year){
+ const cnt=(fn)=>{const m={};results.forEach(r=>{const k=fn(r);m[k]=(m[k]||0)+1;});
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]);};
+ const cfg=r=>((r.rocket||{}).configuration||{});
+ const byMonth=new Array(12).fill(0);
+ results.forEach(r=>{const m=+String(r.net).slice(5,7);if(m>=1&&m<=12)byMonth[m-1]++;});
+ return {year,total:results.length,
+  success:results.filter(r=>(r.status||{}).name==='Launch Successful').length,
+  failure:results.filter(r=>(r.status||{}).name==='Launch Failure').length,
+  partial:results.filter(r=>String((r.status||{}).name||'').includes('Partial')).length,
+  byCountry:cnt(r=>(((r.pad||{}).location||{}).country_code)||'???'),
+  byRocket:cnt(r=>cfg(r).full_name||cfg(r).name||'Unknown').slice(0,10),
+  byFamily:cnt(r=>cfg(r).family||cfg(r).name||'Unknown').slice(0,10),
+  byAgency:cnt(r=>(r.launch_service_provider||{}).name||'Unknown').slice(0,10),
+  byMonth};
+}
+function barRows(pairs,labelFn){
+ const max=Math.max(1,...pairs.map(p=>p[1]));
+ return pairs.map(p=>'<div class="bar-row"><span class="bl" title="'+esc(labelFn(p[0]))+'">'+esc(labelFn(p[0]))+'</span>'+
+  '<span class="bt"><span class="bf" style="display:block;width:'+Math.round(p[1]/max*100)+'%"></span></span>'+
+  '<span class="bv">'+p[1]+'</span></div>').join('');
+}
+function renderStats(){
+ const box=$('statsBody');if(!box)return;
+ if(!statsData){box.innerHTML='<div class="empty">'+T().noStats+'</div>';return;}
+ const d=statsData,decided=d.success+d.failure+d.partial;
+ const rate=decided?Math.round((d.success+d.partial*0.5)/decided*1000)/10:0;
+ const maxM=Math.max(1,...d.byMonth);
+ box.innerHTML=
+  '<div class="stat-note">'+(statsSnap?T().snapshot:T().updated)+fmtStamp(statsTs)+' · '+T().statsNote+'</div>'+
+  '<div class="stat-hero">'+
+   '<div class="stat-box"><div class="v">'+d.total+'</div><div class="k">'+d.year+' '+T().yearTotal+'</div></div>'+
+   '<div class="stat-box"><div class="v">'+rate+'%</div><div class="k">'+T().successRate+'</div></div>'+
+   '<div class="stat-box"><div class="v">'+d.success+' / '+d.failure+'</div><div class="k">'+T().successN+' / '+T().failureN+'</div></div>'+
+  '</div>'+
+  '<div class="stat-card"><h3>'+T().byMonth+'</h3><div class="month-chart">'+
+   d.byMonth.map((v,i)=>'<div class="month-col"><span class="mv">'+v+'</span><span class="mb" style="height:'+Math.max(3,Math.round(v/maxM*78))+'px"></span><span class="ml">'+T().months[i]+'</span></div>').join('')+
+  '</div></div>'+
+  '<div class="stat-card"><h3>'+T().byCountry+'</h3>'+barRows(d.byCountry,c=>T().countries[c]||c)+'</div>'+
+  '<div class="stat-card"><h3>'+T().byRocket+'</h3>'+barRows(d.byRocket,x=>x)+'</div>'+
+  '<div class="stat-card"><h3>'+T().byFamily+'</h3>'+barRows(d.byFamily,x=>x)+'</div>'+
+  '<div class="stat-card"><h3>'+T().byAgency+'</h3>'+barRows(d.byAgency,x=>x)+'</div>';
+}
+async function fetchStats(manual){
+ statsFetched=true;
+ const year=new Date().getFullYear();
+ let url='https://ll.thespacedevs.com/2.2.0/launch/previous/?limit=100&mode=normal&net__gte='+
+  year+'-01-01T00:00:00Z&net__lt='+(year+1)+'-01-01T00:00:00Z&ordering=net';
+ const all=[];let pages=0;
+ try{
+  while(url&&pages<6){const d=await fetchJson(url);all.push(...(d.results||[]));url=d.next;pages++;}
+  if(!all.length)throw new Error('empty');
+  statsData=aggregateStats(all,year);statsTs=Date.now();statsSnap=false;
+  try{localStorage.setItem('ow_stats',JSON.stringify({ts:statsTs,stats:statsData}));}catch(e){}
+  renderStats();if(manual)toast(T().updatedOk);
+ }catch(e){
+  if(manual)toast(e.message==='rate-limited'?T().rateLimited:T().updateFail);
+ }
+}
+(function initStats(){
+ let cache=null;
+ try{cache=JSON.parse(localStorage.getItem('ow_stats')||'null');}catch(e){}
+ const snap=window.OW_STATS_SNAPSHOT;
+ if(cache&&(!snap||cache.ts>snap.ts)){statsData=cache.stats;statsTs=cache.ts;statsSnap=false;}
+ else if(snap){statsData=snap.stats;statsTs=snap.ts;statsSnap=true;}
+})();
+
+/* ---------- launch reminders (native bridge) ---------- */
+function syncReminders(){
+ try{
+  if(!window.OrbitWatchNative||!window.OrbitWatchNative.syncReminders)return;
+  const items=[];
+  if(settings.reminders){
+   Object.values(watch).forEach(l=>{
+    const net=new Date(l.net).getTime();if(isNaN(net))return;
+    const body=T().remindBody(l.name,fmtWhen(l.net));
+    items.push({id:String(l.id)+'_24h',at:net-24*3600000,title:T().remindTitle,body});
+    items.push({id:String(l.id)+'_1h',at:net-3600000,title:T().remindTitle,body});
+   });
+  }
+  window.OrbitWatchNative.syncReminders(JSON.stringify(items));
+ }catch(e){}
+}
+
+/* ---------- init ---------- */
+applyTheme();
+try{launches=JSON.parse(localStorage.getItem('cacheLaunches')||'[]');}catch(e){}
+try{news=JSON.parse(localStorage.getItem('cacheNews')||'[]');}catch(e){}
+(function(){
+ const snap=window.OW_SNAPSHOT;if(!snap)return;
+ const cacheTs=+localStorage.getItem('updatedAt')||0;
+ if(!launches.length||cacheTs<snap.ts){launches=(snap.launches||[]).slice()
+   .sort((a,b)=>new Date(a.net)-new Date(b.net));snapL=true;}
+ if(!news.length||cacheTs<snap.ts){news=snap.news||[];snapN=true;}
+})();
+renderAll();
+syncReminders();
+refresh(false);
+</script>
+</body>
+</html>
