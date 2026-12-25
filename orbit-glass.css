@@ -1,0 +1,10 @@
+:root{--ow-bg:#070a0f;--ow-surface:#10161f;--ow-raised:#151d28;--ow-text:#f3f6fa;--ow-muted:#a8b3c1;--ow-line:rgba(255,255,255,.09);--ow-accent:#8ce8d4;--ow-accent-ink:#06231d;--ow-warning:#ffc66d;--ow-danger:#ff7a7a;--ow-glass-bg:rgba(12,18,27,.74);--ow-glass-line:rgba(255,255,255,.14);--ow-shadow:0 12px 36px rgba(0,0,0,.34)}
+.ow-page{background:radial-gradient(120% 60% at 50% 0,#142337 0,var(--ow-bg) 55%);color:var(--ow-text);padding-bottom:calc(112px + env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+.ow-surface{background:var(--ow-surface);border:1px solid var(--ow-line);border-radius:20px}
+.ow-glass{background:var(--ow-glass-bg);border:1px solid var(--ow-glass-line);box-shadow:var(--ow-shadow),inset 0 1px 0 rgba(255,255,255,.10);-webkit-backdrop-filter:blur(22px) saturate(130%);backdrop-filter:blur(22px) saturate(130%)}
+.ow-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(calc(100% - 32px),560px);padding:8px;border-radius:28px;z-index:20}
+.ow-tracking{background:none;border:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ow-primary{min-height:44px;border-radius:14px;background:var(--ow-accent);color:var(--ow-accent-ink);border:none;font-weight:600}
+:focus-visible{outline:2px solid var(--ow-accent);outline-offset:2px}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ow-glass{background:#10161f}}
+@media (prefers-reduced-transparency:reduce){.ow-glass{background:#10161f;-webkit-backdrop-filter:none;backdrop-filter:none}}

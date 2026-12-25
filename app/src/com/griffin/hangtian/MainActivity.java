@@ -23,6 +23,12 @@ import android.webkit.WebViewClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -35,8 +41,10 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         Window window = getWindow();
-        window.setStatusBarColor(Color.parseColor("#131314"));
-        window.setNavigationBarColor(Color.parseColor("#131314"));
+        if (window != null) {
+            window.setStatusBarColor(Color.parseColor("#131314"));
+            window.setNavigationBarColor(Color.parseColor("#131314"));
+        }
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#131314"));
@@ -101,6 +109,99 @@ public class MainActivity extends Activity {
 
     /** Bridge: JS sends [{id, at(epoch ms), title, body}] for followed launches. */
     public class ReminderBridge {
+        @JavascriptInterface
+        public void setBarTheme(final boolean dark) {
+            runOnUiThread(() -> {
+                try {
+                    Window window = getWindow();
+                    if (window == null) return;
+                    int color = Color.parseColor(dark ? "#101114" : "#F3F4F6");
+                    window.setStatusBarColor(color);
+                    window.setNavigationBarColor(color);
+                    View decor = window.getDecorView();
+                    int flags = decor.getSystemUiVisibility();
+                    if (dark) flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                            | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                    else flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                            | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    decor.setSystemUiVisibility(flags);
+                    if (webView != null) webView.setBackgroundColor(color);
+                } catch (Exception ignored) { }
+            });
+        }
+
+        /** Bridge: fetch article HTML natively (no CORS) for the in-app reader.
+            Result returns via window.__owArticle(id, ok, base64Utf8). */
+        @JavascriptInterface
+        public void fetchArticle(final String url, final String id) {
+            new Thread(() -> {
+                String b64 = "";
+                boolean ok = false;
+                try {
+                    String html = httpGet(url);
+                    if (html != null && html.length() > 200) {
+                        b64 = Base64.getEncoder().encodeToString(
+                                html.getBytes(StandardCharsets.UTF_8));
+                        ok = true;
+                    }
+                } catch (Exception ignored) { }
+                final String js = "window.__owArticle&&window.__owArticle("
+                        + JSONObject.quote(id == null ? "" : id) + "," + ok + ","
+                        + JSONObject.quote(b64) + ")";
+                runOnUiThread(() -> {
+                    try { if (webView != null) webView.evaluateJavascript(js, null); }
+                    catch (Exception ignored) { }
+                });
+            }).start();
+        }
+
+        private String httpGet(String url) throws Exception {
+            String current = url;
+            for (int hop = 0; hop < 5; hop++) {
+                HttpURLConnection conn = (HttpURLConnection) new URL(current).openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(12000);
+                conn.setReadTimeout(20000);
+                conn.setRequestProperty("User-Agent",
+                        "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 "
+                        + "(KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36");
+                conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8");
+                conn.setRequestProperty("Accept-Language", "en-US,en;q=0.9,zh-CN;q=0.8");
+                int code = conn.getResponseCode();
+                if (code >= 300 && code < 400) {
+                    String loc = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    if (loc == null) return null;
+                    current = new URL(new URL(current), loc).toString();
+                    continue;
+                }
+                if (code < 200 || code >= 300) { conn.disconnect(); return null; }
+                String type = conn.getContentType();
+                String charset = "UTF-8";
+                if (type != null) {
+                    for (String part : type.split(";")) {
+                        part = part.trim();
+                        if (part.toLowerCase().startsWith("charset=")) {
+                            charset = part.substring(8).replace("\"", "");
+                        }
+                    }
+                }
+                try (InputStream in = conn.getInputStream()) {
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        if (out.size() > 3000000) break;
+                    }
+                    return new String(out.toByteArray(), charset);
+                } finally {
+                    conn.disconnect();
+                }
+            }
+            return null;
+        }
+
         @JavascriptInterface
         public void syncReminders(final String json) {
             runOnUiThread(() -> {

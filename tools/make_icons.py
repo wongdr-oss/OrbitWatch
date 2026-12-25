@@ -1,56 +1,55 @@
 #!/usr/bin/env python3
-"""Generate OrbitWatch launcher icons (navy, orbit ring, planet, satellite dot)."""
-import math
+"""Generate OrbitWatch launcher icons from Griffin's uploaded artwork.
+
+The source image is used exactly as given: no cropping, no extraction,
+no recoloring, no redrawing -- only whole-image scaling.
+
+Legacy mipmaps are the full original image resized directly.
+
+Adaptive-icon foreground: Android launchers mask the 108dp adaptive
+canvas down to roughly the center 72dp, so a foreground that fills the
+whole canvas gets its edges clipped by the system mask (this is what
+cut off the orbit ends in 4.5). To keep the ENTIRE original image
+visible, the whole image is scaled to fit inside that center 72/108
+safe area and centered on a navy canvas matching the image edges
+(#19245C, same as ic_launcher_background). The padding is only there
+to absorb the system mask; the artwork itself is untouched.
+"""
 import os
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
-NAVY = (24, 36, 91, 255)
-WHITE = (255, 255, 255, 255)
-CYAN = (56, 189, 248, 255)
-
-
-def draw_icon(size, background=True):
-    s = size * 4  # supersample
-    img = Image.new("RGBA", (s, s), NAVY if background else (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    cx = cy = s / 2
-    # tilted elliptical orbit ring
-    rx, ry = s * 0.38, s * 0.16
-    angle = math.radians(-24)
-    pts = []
-    for i in range(361):
-        t = math.radians(i)
-        x, y = rx * math.cos(t), ry * math.sin(t)
-        pts.append((cx + x * math.cos(angle) - y * math.sin(angle),
-                    cy + x * math.sin(angle) + y * math.cos(angle)))
-    d.line(pts, fill=WHITE, width=max(2, int(s * 0.022)))
-    # planet
-    r = s * 0.13
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=WHITE)
-    # satellite dot on the ring (upper right)
-    t = math.radians(-38)
-    x, y = rx * math.cos(t), ry * math.sin(t)
-    sx = cx + x * math.cos(angle) - y * math.sin(angle)
-    sy = cy + x * math.sin(angle) + y * math.cos(angle)
-    sr = s * 0.045
-    d.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=CYAN)
-    return img.resize((size, size), Image.LANCZOS)
+DEFAULT_SOURCE = os.path.expanduser(
+    "~/workspace/user/files/1000012902_1_vwr7.jpg")
+NAVY = (0x19, 0x24, 0x5C)  # sampled from image edges / adaptive background
 
 
 def main():
-    root = os.path.join(os.path.dirname(__file__), "..", "app", "res")
-    sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+    root = os.environ.get(
+        "ICON_RES_ROOT",
+        os.path.join(os.path.dirname(__file__), "..", "app", "res"))
+    path = os.environ.get("ICON_SOURCE", DEFAULT_SOURCE)
+    src = Image.open(path).convert("RGB")
+    sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96,
+             "xxhdpi": 144, "xxxhdpi": 192}
     for density, size in sizes.items():
         folder = os.path.join(root, f"mipmap-{density}")
         os.makedirs(folder, exist_ok=True)
-        icon = draw_icon(size)
+        icon = src.resize((size, size), Image.LANCZOS)
         icon.save(os.path.join(folder, "ic_launcher.png"))
         icon.save(os.path.join(folder, "ic_launcher_round.png"))
+    # Adaptive foreground: whole original image fitted inside the
+    # center 72/108 visible safe area (288px of the 432px canvas),
+    # centered on navy padding that blends with the image edges.
+    canvas = 432
+    safe = canvas * 72 // 108  # 288
+    fg = Image.new("RGB", (canvas, canvas), NAVY)
+    fg.paste(src.resize((safe, safe), Image.LANCZOS),
+             ((canvas - safe) // 2, (canvas - safe) // 2))
     fg_dir = os.path.join(root, "drawable-nodpi")
     os.makedirs(fg_dir, exist_ok=True)
-    draw_icon(432, background=False).save(os.path.join(fg_dir, "ic_launcher_foreground.png"))
-    print("icons generated")
+    fg.save(os.path.join(fg_dir, "ic_launcher_foreground.png"))
+    print("icons generated (whole image, adaptive fitted to safe area) from", path)
 
 
 if __name__ == "__main__":

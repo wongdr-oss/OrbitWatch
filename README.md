@@ -1,30 +1,24 @@
 # OrbitWatch
 
-A spaceflight launch calendar, news, statistics and offline spacecraft archive app for Android (8.0+).
+Simple and efficient space tracking program. Android WebView app for launch
+calendar, spaceflight news, archive and statistics.
 
-## Features
+Version 5.8 (final, 2026-12-25).
 
-- Upcoming launch calendar with live countdown, list and month views
-- Spaceflight news
-- Offline archive of 71,635 catalogued space objects (29,283 spacecraft/payloads), based on Jonathan McDowell's GCAT (CC BY)
-- Current-year launch statistics
-- Followed-launch reminders (24h and 1h before)
-- Second-level launch detail sheet with official links, launch-site weather, and an OpenStreetMap/Leaflet launch-site map preview
-- Share/copy launch info and add-to-calendar actions
-- Chinese/English UI, Beijing time / UTC / local time zones, dark/light/follow-system themes
-- Tablet landscape dashboard layout with side dock
-- Bundled offline snapshot fallback when live data is unreachable
-- AI assistant tab (bring your own OpenAI-compatible API key — DeepSeek/Kimi/OpenAI presets; key stored only on device)
+## Source layout
 
-Live launch data comes from Launch Library 2 and news from Spaceflight News API. Map tiles © OpenStreetMap contributors, rendered with Leaflet (bundled in `app/assets/leaflet.js`/`leaflet.css`).
+- `app/assets/index.html` — the whole UI (HTML/CSS/JS, single file)
+- `app/src/` — Android shell (MainActivity, ReminderReceiver)
+- `app/assets/fonts/` — Inter + Noto Sans SC (SIL OFL 1.1, licenses included)
+- `build.sh` / `tools/build-ci.sh` — manual aapt2/javac/d8/zipalign/apksigner build
 
-## Layout
+## Binary assets
 
-- `app/` — Android app source (single-activity WebView app, no AndroidX)
-  - `app/assets/index.html` — the entire UI
-  - `app/assets/catalog-1.js … catalog-9.js` — offline GCAT catalog snapshot (split for upload)
-  - `app/assets/snapshot.js` — offline launch/news snapshot
-  - `app/src/` — Java sources
-- `build.sh` — manual build script (aapt2 → javac → d8 → zipalign → apksigner)
+Fonts (`.woff2`) and launcher icons (`.png`) are stored as `.b64` base64 text
+because the upload channel only accepts UTF-8 files. After cloning, run:
 
-Note: launcher icon PNGs and the APK binary are not included in this repository snapshot.
+```bash
+./restore-binaries.sh
+```
+
+This restores every binary byte-for-byte.
